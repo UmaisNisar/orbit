@@ -48,7 +48,7 @@ npm install
 npm run dev
 ```
 
-Tests: `cd server && dotnet test tests/Orbit.Tests` (clustering, scoring floors, film/TV rules, synthesis grounding, feed parsing). Visual QA: `node web/scripts/shots.mjs http://localhost:3000 .shots / /world` (phone and desktop, light and dark; set `SCROLLS=0,800` for viewport captures). Use Playwright's default headless Chromium only.
+Tests: `cd server && dotnet test tests/Orbit.Tests` (clustering, scoring floors, film/TV rules, synthesis grounding, feed parsing). Visual QA: `node web/scripts/shots.mjs http://localhost:3000 .shots / /world` (phone and desktop, light and dark; set `SCROLLS=0,800` for viewport captures). Interaction QA: `node web/scripts/qa.mjs http://localhost:3100` against `next start` (brief, depth toggle, save + persistence, scroll restoration on back, theme, preferences, search, watch status, manifest, service worker and offline fallback). Use Playwright's default headless Chromium only.
 
 ## Configuration
 
