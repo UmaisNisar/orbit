@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { PREFS_COOKIE, serializePrefs, THEME_COOKIE, type Prefs, type Theme } from "./prefs";
-import type { StoryCard, TitleCard } from "./types";
+import type { StoryCard, TitleCard, TrendCard } from "./types";
 
 // ── Cookies ────────────────────────────────────────────────────────────────
 
@@ -82,7 +82,8 @@ function createStore<T>(key: string, fallback: T) {
 
 export type SavedItem =
   | { type: "story"; id: string; savedAt: string; story: StoryCard }
-  | { type: "movie" | "tv"; id: string; savedAt: string; title: TitleCard };
+  | { type: "movie" | "tv"; id: string; savedAt: string; title: TitleCard }
+  | { type: "trend"; id: string; savedAt: string; trend: TrendCard };
 
 const savedStore = createStore<SavedItem[]>("orbit:saved:v1", []);
 const emptySaved: SavedItem[] = [];

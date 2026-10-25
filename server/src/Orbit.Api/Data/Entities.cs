@@ -162,3 +162,64 @@ public sealed class FeedStatus
     public string? LastError { get; set; }
     public int LastItemCount { get; set; }
 }
+
+/// <summary>
+/// An internet-culture trend: one meme, viral moment, phrase or creator phenomenon, built
+/// from the reports that cover it (articles with Category = Culture point here through
+/// <see cref="Article.StoryId"/>, which is the cluster id for both stories and trends).
+/// </summary>
+public sealed class Trend
+{
+    public required string Id { get; set; }
+    public DateTimeOffset FirstSeenAt { get; set; }
+    public DateTimeOffset LastReportAt { get; set; }
+
+    public string Name { get; set; } = "";
+    public Orbit.Core.Culture.TrendKind? Kind { get; set; }
+    public string Summary { get; set; } = "";
+    public TrendExplainer? Explainer { get; set; }
+    public List<string> Keywords { get; set; } = [];
+
+    public string? ImageUrl { get; set; }
+    public string? ImageSourceId { get; set; }
+
+    public List<Orbit.Core.Culture.PlatformSignal> Signals { get; set; } = [];
+    public Orbit.Core.Culture.TrendStatus? Status { get; set; }
+    public List<string> Reasons { get; set; } = [];
+    public double Score { get; set; }
+    public bool Qualifies { get; set; }
+    public int SourceCount { get; set; }
+    public bool DocumentedByKym { get; set; }
+
+    public bool IsInternetCulture { get; set; } = true;
+    public int Significance { get; set; } = 2;
+    public bool Resurfacing { get; set; }
+    public string Safety { get; set; } = "unreviewed";        // unreviewed | ok | sensitive | excluded
+    public string? SafetyNote { get; set; }
+    public bool MerelyControversial { get; set; }
+
+    public string? SynthesisKey { get; set; }
+    public DateTimeOffset? SynthesizedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+/// <summary>The plain-language explanation of a trend, grounded in the reports that cover it.</summary>
+public sealed class TrendExplainer
+{
+    public string WhatItIs { get; set; } = "";
+    public TrendOrigin? Origin { get; set; }
+    public string? Meaning { get; set; }
+    public string? HowUsed { get; set; }
+    public string? WhyNow { get; set; }
+    public string? Model { get; set; }
+    public DateTimeOffset GeneratedAt { get; set; }
+}
+
+public sealed class TrendOrigin
+{
+    public string Text { get; set; } = "";
+    /// <summary>"documented" — stated by Know Your Meme or a report; "attributed" — reported but disputed or hedged; "unclear".</summary>
+    public string Certainty { get; set; } = "unclear";
+    public string? SourceId { get; set; }
+    public string? Url { get; set; }
+}

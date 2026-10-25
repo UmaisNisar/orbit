@@ -94,6 +94,40 @@ export default async function AboutPage() {
             behind it. Page views measure interest, not viewing; platforms don’t publish comparable viewership, so ORBIT doesn’t claim any.
           </P>
 
+          <H id="culture">Internet culture: spread, not noise</H>
+          <P>
+            The Culture tab answers one question: what is everyone online talking about, and why? Candidates come only from documentation and
+            reporting — Know Your Meme’s confirmed entries and explainers, and outlets that cover internet culture as a beat. A platform saying a
+            word is popular never creates a trend on its own.
+          </P>
+          <P>
+            ORBIT then looks for measured evidence of spread: Bluesky’s public trending topics, Mastodon’s trending hashtags (with a week of usage,
+            so growth is measured rather than assumed) and Google’s trending searches.
+            {res.ok && res.data.culture.notConfigured.length > 0 ? ` ${res.data.culture.notConfigured.join(", ")} is supported but not connected.` : ""}{" "}
+            {res.ok ? res.data.culture.notAvailable.join(", ") : "TikTok, Instagram, X and YouTube"} don’t offer open trend data, so ORBIT can’t see them
+            directly and never claims numbers from them.
+          </P>
+          <dl className="mt-5 divide-y divide-rule border-y border-rule">
+            {[
+              ["Evidence", "Two independent outlets, or one plus a measured platform signal. A Know Your Meme entry alone only counts for something broadly recognisable."],
+              ["Spreading", "Measured growth on a platform, plus coverage beyond where it started."],
+              ["Widespread", "Three or more outlets and trending on more than one platform."],
+              ["Emerging", "First reported in the last four days, with early growth."],
+              ["Fading", "No new reporting for four days and signals have cooled."],
+              ["Resurfacing", "Reporting says an older meme is in wide use again. Anniversary posts don’t count."],
+              ["Left out", "Harassment, doxxing, intimate images, dangerous challenges, anything exposing a private person or a child, and drama that matters only as drama."],
+            ].map(([k, v]) => (
+              <div key={k} className="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
+                <dt className="font-medium">{k}</dt>
+                <dd className="text-ink-2">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <P>
+            Every trend gets a plain explanation: what it is, where it came from (marked documented, reported or unclear), what it means and how
+            it’s used. The AI drafting it sees only the sources’ headlines and excerpts, and any date or number not in them is removed.
+          </P>
+
           <H id="integrity">What ORBIT will never do</H>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-ink-2 marker:text-ink-3">
             <li>Invent news, quotes, statistics, sources or links.</li>

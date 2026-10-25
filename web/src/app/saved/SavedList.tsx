@@ -6,6 +6,7 @@ import { IconBookmark, IconClose } from "@/components/icons";
 import { Picture } from "@/components/media";
 import { storyHref } from "@/components/stories";
 import { titleHref, titleMeta } from "@/components/titles";
+import { trendHref } from "@/components/trends";
 import { CATEGORY_LABEL } from "@/components/ui";
 import { removeSaved, toast, useSaved, useWatchStatus, type SavedItem, type WatchStatus } from "@/lib/client-store";
 
@@ -14,6 +15,7 @@ const FILTERS = [
   { key: "story", label: "Stories" },
   { key: "movie", label: "Films" },
   { key: "tv", label: "Series" },
+  { key: "trend", label: "Culture" },
 ] as const;
 
 const WATCH_LABEL: Record<WatchStatus, string> = { interested: "Interested", watching: "Watching", watched: "Watched" };
@@ -65,21 +67,23 @@ export function SavedList() {
 }
 
 function Row({ item, status }: { item: SavedItem; status?: WatchStatus }) {
-  const isStory = item.type === "story";
-  const href = isStory ? storyHref(item.story) : titleHref(item.title);
-  const heading = isStory ? item.story.headline : item.title.name;
-  const kicker = isStory ? CATEGORY_LABEL[item.story.category] : item.type === "movie" ? "Film" : "Series";
-  const sub = isStory ? item.story.summary : titleMeta(item.title);
-  const image = isStory ? item.story.imageUrl : item.title.posterUrl;
+  const isTrend = item.type === "trend";
+  const tall = item.type === "movie" || item.type === "tv";
+  const href = item.type === "story" ? storyHref(item.story) : item.type === "trend" ? trendHref(item.trend) : titleHref(item.title);
+  const heading = item.type === "story" ? item.story.headline : item.type === "trend" ? item.trend.name : item.title.name;
+  const kicker = item.type === "story" ? CATEGORY_LABEL[item.story.category] : item.type === "trend" ? "Internet culture" : item.type === "movie" ? "Film" : "Series";
+  const sub = item.type === "story" ? item.story.summary : item.type === "trend" ? item.trend.summary : titleMeta(item.title);
+  const image = item.type === "story" ? item.story.imageUrl : item.type === "trend" ? item.trend.imageUrl : item.title.posterUrl;
+  const fallback = item.type === "story" ? item.story.category : item.type === "trend" ? "culture" : item.type;
 
   return (
     <li className="group relative flex items-start gap-4 py-4">
       <Picture
         src={image}
         alt=""
-        ratio={isStory ? "1 / 1" : "2 / 3"}
-        fallback={isStory ? item.story.category : item.type}
-        className={`shrink-0 rounded-[8px] ${isStory ? "w-16 md:w-20" : "w-14 md:w-16"}`}
+        ratio={tall ? "2 / 3" : "1 / 1"}
+        fallback={fallback}
+        className={`shrink-0 ${isTrend ? "rounded-[12px]" : "rounded-[8px]"} ${tall ? "w-14 md:w-16" : "w-16 md:w-20"}`}
         sizes="80px"
       />
       <div className="min-w-0 flex-1">

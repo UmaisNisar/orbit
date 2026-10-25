@@ -1,6 +1,10 @@
 namespace Orbit.Core.News;
 
-public enum NewsCategory { World, Tech }
+/// <summary>
+/// Which pipeline a feed belongs to. World and Tech feed the news stories; Culture feeds
+/// Internet Culture trends, which are ranked and explained separately.
+/// </summary>
+public enum NewsCategory { World, Tech, Culture }
 
 /// <summary>
 /// Credibility tiers are editorial judgements about a publisher's reporting standards,
@@ -23,6 +27,7 @@ public static class SourceCatalog
 {
     private static SourceFeed W(string url, string? topic = null) => new(url, NewsCategory.World, topic);
     private static SourceFeed T(string url, string? topic = null) => new(url, NewsCategory.Tech, topic);
+    private static SourceFeed C(string url) => new(url, NewsCategory.Culture);
 
     public static readonly IReadOnlyList<NewsSource> All =
     [
@@ -112,6 +117,37 @@ public static class SourceCatalog
             [T("https://therecord.media/feed", "security")]),
         new("hackernews-thn", "The Hacker News", "https://thehackernews.com", 3, "Global",
             [T("https://feeds.feedburner.com/TheHackersNews", "security")]),
+
+        // ── Internet culture ──────────────────────────────────────────────
+        // Know Your Meme's editors research and confirm meme entries, so its feeds are the
+        // closest thing to a reference work for memes. The rest are outlets that cover
+        // online culture as a beat.
+        new("kym", "Know Your Meme", "https://knowyourmeme.com", 1, "Global",
+            [C("https://knowyourmeme.com/memes.rss"), C("https://knowyourmeme.com/newsfeed.rss")]),
+        new("dailydot", "The Daily Dot", "https://www.dailydot.com", 2, "US",
+            [C("https://www.dailydot.com/feed/")]),
+        new("verge-culture", "The Verge", "https://www.theverge.com", 2, "US",
+            [C("https://www.theverge.com/rss/creators/index.xml"), C("https://www.theverge.com/rss/web/index.xml")]),
+        new("wired-culture", "Wired", "https://www.wired.com", 2, "US",
+            [C("https://www.wired.com/feed/category/culture/latest/rss")]),
+        new("rollingstone", "Rolling Stone", "https://www.rollingstone.com", 2, "US",
+            [C("https://www.rollingstone.com/culture/feed/")]),
+        new("vox", "Vox", "https://www.vox.com", 2, "US",
+            [C("https://www.vox.com/rss/culture/index.xml")]),
+        new("mashable", "Mashable", "https://mashable.com", 2, "US",
+            [C("https://mashable.com/feeds/rss/all")]),
+        new("usermag", "User Mag", "https://www.usermag.co", 3, "US",
+            [C("https://www.usermag.co/feed")]),
+        new("linkinbio", "Link in Bio", "https://www.linkinbio.news", 3, "US",
+            [C("https://www.linkinbio.news/feed")]),
+        new("embedded", "Embedded", "https://embedded.substack.com", 3, "US",
+            [C("https://embedded.substack.com/feed")]),
+        new("dexerto", "Dexerto", "https://www.dexerto.com", 3, "Global",
+            [C("https://www.dexerto.com/feed/")]),
+        new("kotaku", "Kotaku", "https://kotaku.com", 3, "US",
+            [C("https://kotaku.com/rss")]),
+        new("polygon", "Polygon", "https://www.polygon.com", 2, "US",
+            [C("https://www.polygon.com/rss/index.xml")]),
     ];
 
     private static readonly Dictionary<string, NewsSource> ById = All.ToDictionary(s => s.Id);

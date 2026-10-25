@@ -11,13 +11,15 @@ export interface Prefs {
   canada: boolean;
   depth: Depth;
   region: Region;
+  /** Show the Internet Culture section in the daily brief. */
+  culture: boolean;
 }
 
 export const PREFS_COOKIE = "orbit-prefs";
 export const THEME_COOKIE = "orbit-theme";
 export const TZ_COOKIE = "orbit-tz";
 
-export const DEFAULT_PREFS: Prefs = { interests: [], suppressed: [], canada: true, depth: "quick", region: "CA" };
+export const DEFAULT_PREFS: Prefs = { interests: [], suppressed: [], canada: true, depth: "quick", region: "CA", culture: true };
 
 export const REGIONS: { code: Region; label: string }[] = [
   { code: "CA", label: "Canada" },
@@ -32,7 +34,7 @@ const TOPIC_RX = /^[a-z]{2,16}$/;
 export function parsePrefs(raw: string | undefined | null): Prefs {
   if (!raw) return DEFAULT_PREFS;
   try {
-    const v = JSON.parse(decodeURIComponent(raw)) as Partial<{ i: string[]; s: string[]; c: number; d: string; r: string }>;
+    const v = JSON.parse(decodeURIComponent(raw)) as Partial<{ i: string[]; s: string[]; c: number; d: string; r: string; ic: number }>;
     const list = (x: unknown) => (Array.isArray(x) ? x.filter((t): t is string => typeof t === "string" && TOPIC_RX.test(t)).slice(0, 25) : []);
     return {
       interests: list(v.i),
@@ -40,6 +42,7 @@ export function parsePrefs(raw: string | undefined | null): Prefs {
       canada: v.c !== 0,
       depth: v.d === "deep" ? "deep" : "quick",
       region: REGIONS.some((r) => r.code === v.r) ? (v.r as Region) : "CA",
+      culture: v.ic !== 0,
     };
   } catch {
     return DEFAULT_PREFS;
@@ -48,7 +51,7 @@ export function parsePrefs(raw: string | undefined | null): Prefs {
 
 export function serializePrefs(p: Prefs): string {
   return encodeURIComponent(
-    JSON.stringify({ i: p.interests, s: p.suppressed, c: p.canada ? 1 : 0, d: p.depth, r: p.region }),
+    JSON.stringify({ i: p.interests, s: p.suppressed, c: p.canada ? 1 : 0, d: p.depth, r: p.region, ic: p.culture ? 1 : 0 }),
   );
 }
 

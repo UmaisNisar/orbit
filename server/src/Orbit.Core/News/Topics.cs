@@ -29,7 +29,7 @@ public static class Topics
             ["health", "virus", "outbreak", "pandemic", "vaccine", "vaccines", "disease", "who", "hospital", "cancer", "drug", "fda", "measles", "cholera", "mpox", "bird flu"]),
         new("justice", "Law & society", NewsCategory.World,
             ["court", "supreme court", "judge", "ruling", "trial", "verdict", "lawsuit", "rights", "protest", "protests", "police", "immigration", "migrants", "refugees", "asylum", "sentenced", "charged"]),
-        new("culture", "Culture", NewsCategory.World,
+        new("culture", "Arts & culture", NewsCategory.World,
             ["festival", "museum", "award", "awards", "prize", "nobel", "olympics", "world cup", "pope", "vatican", "heritage"]),
         new("canada", "Canada", NewsCategory.World,
             ["canada", "canadian", "canadians", "ottawa", "toronto", "montreal", "vancouver", "calgary", "edmonton", "ontario", "quebec", "british columbia", "alberta", "manitoba", "saskatchewan", "nova scotia", "new brunswick", "newfoundland", "carney", "poilievre", "bank of canada", "rcmp"]),

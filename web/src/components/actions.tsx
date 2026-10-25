@@ -5,20 +5,24 @@ import { IconBookmark, IconCheck, IconEye, IconPlay, IconPlus, IconShare } from 
 import {
   setWatchStatus, tick, toast, toggleSaved, useSaved, useWatchStatus, type SavedItem, type WatchStatus,
 } from "@/lib/client-store";
-import type { StoryCard, TitleCard } from "@/lib/types";
+import type { StoryCard, TitleCard, TrendCard } from "@/lib/types";
 
 const noop = () => () => {};
 
-export function SaveButton({ story, title, variant = "pill" }: { story?: StoryCard; title?: TitleCard; variant?: "pill" | "icon" }) {
+export function SaveButton({ story, title, trend, variant = "pill" }: { story?: StoryCard; title?: TitleCard; trend?: TrendCard; variant?: "pill" | "icon" }) {
   const saved = useSaved();
-  const id = story?.id ?? title!.id;
+  const id = story?.id ?? trend?.id ?? title!.id;
   const on = saved.some((s) => s.id === id);
   const label = on ? "Saved" : "Save";
 
   const onClick = () => {
     tick();
     const now = new Date().toISOString();
-    const item: SavedItem = story ? { type: "story", id, savedAt: now, story } : { type: title!.kind, id, savedAt: now, title: title! };
+    const item: SavedItem = story
+      ? { type: "story", id, savedAt: now, story }
+      : trend
+        ? { type: "trend", id, savedAt: now, trend }
+        : { type: title!.kind, id, savedAt: now, title: title! };
     const added = toggleSaved(item);
     toast(added ? "Saved" : "Removed from Saved", added ? { label: "View", href: "/saved" } : undefined);
   };

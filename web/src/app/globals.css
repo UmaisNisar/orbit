@@ -37,6 +37,8 @@
   --tech: #2f6664;
   --film: #a0532c;
   --tv: #6a4b86;
+  --culture: #a3456a;
+  --culture-soft: rgb(163 69 106 / 0.1);
   --shadow-float: 0 1px 0 rgb(255 255 255 / 0.65) inset, 0 0 0 0.5px rgb(28 27 25 / 0.12),
     0 10px 30px -8px rgb(40 32 20 / 0.22), 0 2px 6px rgb(40 32 20 / 0.06);
   --glass: rgb(250 248 243 / 0.72);
@@ -69,6 +71,8 @@
   --tech: #8cc7bf;
   --film: #e5a07a;
   --tv: #c3a6de;
+  --culture: #ef9dbb;
+  --culture-soft: rgb(239 157 187 / 0.13);
   --shadow-float: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 0 0 0.5px rgb(255 255 255 / 0.1),
     0 12px 34px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.3);
   --glass: rgb(30 31 35 / 0.66);
@@ -134,6 +138,8 @@
   --color-tech: var(--tech);
   --color-film: var(--film);
   --color-tv: var(--tv);
+  --color-culture: var(--culture);
+  --color-culture-soft: var(--culture-soft);
   --font-display: var(--font-newsreader), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-serif: var(--font-newsreader), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --font-sans: var(--font-hanken), ui-sans-serif, -apple-system, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -473,4 +479,22 @@ a {
   .tabbar[data-compact="true"] .tabbar-capsule { height: 50px; max-width: 15rem; }
   .tabbar[data-compact="true"] .tabbar-tab { gap: 0; }
   .tabbar[data-compact="true"] .tabbar-label { height: 0; opacity: 0; }
+}
+
+/* Internet Culture: the playful pillar. Softer, rounder imagery, a halftone motif and
+   italic display names — still the same paper, ink and type as the rest of ORBIT. */
+@layer components {
+  .motif-culture {
+    background-image: radial-gradient(var(--culture) 1.1px, transparent 1.4px);
+    background-size: 11px 11px;
+    opacity: 0.22;
+    mask-image: radial-gradient(circle at 85% 40%, black 0%, transparent 62%);
+  }
+  .t-trend {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
 }

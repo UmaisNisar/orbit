@@ -5,6 +5,7 @@ using Orbit.Api.Data;
 using Orbit.Api.Endpoints;
 using Orbit.Api.Jobs;
 using Orbit.Api.Providers.Ai;
+using Orbit.Api.Providers.Culture;
 using Orbit.Api.Providers.Entertainment;
 using Orbit.Api.Providers.News;
 using Orbit.Api.Services;
@@ -20,6 +21,7 @@ builder.Services.AddOptions<SchedulingOptions>().Bind(builder.Configuration.GetS
 builder.Services.AddOptions<GeminiOptions>().Bind(builder.Configuration.GetSection("Gemini"));
 builder.Services.AddOptions<TmdbOptions>().Bind(builder.Configuration.GetSection("Tmdb"));
 builder.Services.AddOptions<AdminOptions>().Bind(builder.Configuration.GetSection("Admin"));
+builder.Services.AddOptions<RedditOptions>().Bind(builder.Configuration.GetSection("Reddit"));
 
 var connection = builder.Configuration.GetConnectionString("Postgres")
     ?? throw new InvalidOperationException("ConnectionStrings:Postgres is required");
@@ -57,13 +59,26 @@ builder.Services.AddHttpClient<TvmazeClient>(c => { c.DefaultRequestHeaders.User
 builder.Services.AddHttpClient<TmdbClient>(c => { c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent); c.Timeout = TimeSpan.FromSeconds(20); });
 builder.Services.AddHttpClient<GeminiClient>(c => c.Timeout = TimeSpan.FromSeconds(120));
 
+// Internet-culture trend signals. Each is optional evidence; Reddit stays off without credentials.
+builder.Services.AddHttpClient<BlueskyTrends>(c => { c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent); c.Timeout = TimeSpan.FromSeconds(20); });
+builder.Services.AddHttpClient<MastodonTrends>(c => { c.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent); c.Timeout = TimeSpan.FromSeconds(20); });
+builder.Services.AddHttpClient<GoogleTrendsFeed>(c => { c.DefaultRequestHeaders.UserAgent.ParseAdd(ReaderAgent); c.Timeout = TimeSpan.FromSeconds(20); });
+builder.Services.AddHttpClient<RedditOutOfTheLoop>(c => { c.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "web:orbit-brief:1.0 (by /u/orbit-brief)"); c.Timeout = TimeSpan.FromSeconds(20); });
+builder.Services.AddTransient<ITrendSignalSource>(sp => sp.GetRequiredService<BlueskyTrends>());
+builder.Services.AddTransient<ITrendSignalSource>(sp => sp.GetRequiredService<MastodonTrends>());
+builder.Services.AddTransient<ITrendSignalSource>(sp => sp.GetRequiredService<GoogleTrendsFeed>());
+builder.Services.AddTransient<ITrendSignalSource>(sp => sp.GetRequiredService<RedditOutOfTheLoop>());
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<StorySynthesizer>();
 builder.Services.AddScoped<TitleWriter>();
 builder.Services.AddScoped<LeadImageFinder>();
+builder.Services.AddScoped<ArticleIngestor>();
 builder.Services.AddScoped<NewsPipeline>();
 builder.Services.AddScoped<EntertainmentPipeline>();
+builder.Services.AddScoped<TrendWriter>();
+builder.Services.AddScoped<CulturePipeline>();
 builder.Services.AddScoped<ReadService>();
 builder.Services.AddSingleton<IngestionCoordinator>();
 builder.Services.AddSingleton<IngestionWorker>();

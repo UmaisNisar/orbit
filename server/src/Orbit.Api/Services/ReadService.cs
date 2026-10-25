@@ -7,6 +7,7 @@ using Orbit.Api.Providers.Ai;
 using Orbit.Api.Providers.Entertainment;
 using Orbit.Core;
 using Orbit.Core.Editorial;
+using Orbit.Core.Culture;
 using Orbit.Core.Entertainment;
 using Orbit.Core.News;
 
@@ -19,6 +20,7 @@ public sealed class ReadService(
     IOptions<SchedulingOptions> scheduling,
     GeminiClient gemini,
     TmdbClient tmdb,
+    IEnumerable<Orbit.Api.Providers.Culture.ITrendSignalSource> signalSources,
     TimeProvider clock)
 {
     private readonly EditorialOptions _o = editorial.Value;
@@ -138,7 +140,7 @@ public sealed class ReadService(
 
     // ── Briefing ────────────────────────────────────────────────────────────
 
-    public async Task<Briefing> BriefingAsync(bool deep, ReaderPreferences prefs, CancellationToken ct)
+    public async Task<Briefing> BriefingAsync(bool deep, ReaderPreferences prefs, bool culture, CancellationToken ct)
     {
         var b = _o.Briefing;
         var stories = await LiveStoriesAsync(null, ct);
@@ -189,16 +191,108 @@ public sealed class ReadService(
         var topCards = top.Select(s => Card(s, sources.GetValueOrDefault(s.Id), deep)).ToList();
         var alsoCards = also.Select(s => Card(s, sources.GetValueOrDefault(s.Id), false)).ToList();
         var screenCards = mixed.Select(TitleCard).ToList();
+        // The brief's culture section is the light counterpoint: no sensitive trends there.
+        var cultureCards = culture ? await TopTrendsAsync(_o.Culture.BriefingTrends, ct, includeSensitive: false) : [];
 
         var words = new[] { leadCard }.Concat(topCards).Where(c => c is not null)
             .Sum(c => Text.WordCount(c!.Headline) + Text.WordCount(c.Summary) + Text.WordCount(c.WhyItMatters) + Text.WordCount(c.Background))
             + alsoCards.Sum(c => Text.WordCount(c.Headline))
-            + screenCards.Sum(c => Text.WordCount(c.Name) + Text.WordCount(c.Overview) + 12);
+            + screenCards.Sum(c => Text.WordCount(c.Name) + Text.WordCount(c.Overview) + 12)
+            + cultureCards.Sum(c => Text.WordCount(c.Name) + Text.WordCount(c.Summary));
         var minutes = Math.Max(1, (int)Math.Round(words / (double)b.WordsPerMinute));
 
-        return new Briefing(clock.GetUtcNow(), deep ? "deep" : "quick", minutes, leadCard, topCards, alsoCards, screenCards,
+        return new Briefing(clock.GetUtcNow(), deep ? "deep" : "quick", minutes, leadCard, topCards, alsoCards, screenCards, cultureCards,
             stories.Count(s => s.Category == NewsCategory.World), stories.Count(s => s.Category == NewsCategory.Tech),
             await StatusAsync(ct));
+    }
+
+    // ── Internet culture ────────────────────────────────────────────────────
+
+    private async Task<List<TrendCard>> TopTrendsAsync(int take, CancellationToken ct, bool includeSensitive = true)
+    {
+        var since = clock.GetUtcNow().AddDays(-_o.Culture.WindowDays);
+        var q = db.Trends.AsNoTracking().Where(t => t.Qualifies && t.LastReportAt > since);
+        if (!includeSensitive) q = q.Where(t => t.Safety != "sensitive");
+        var trends = await q.OrderByDescending(t => t.Score).Take(take).ToListAsync(ct);
+        // A sensitive trend never takes the lead position, whatever its score: the highest
+        // non-sensitive trend leads and the rest keep their order.
+        var lead = trends.FindIndex(t => t.Safety != "sensitive");
+        if (lead > 0)
+        {
+            var first = trends[lead];
+            trends.RemoveAt(lead);
+            trends.Insert(0, first);
+        }
+        var sources = await SourcesForAsync(trends.Select(t => t.Id), ct);
+        return trends.Select(t => TrendCardOf(t, sources.GetValueOrDefault(t.Id))).ToList();
+    }
+
+    private static string? StatusKey(TrendStatus? s) => s switch
+    {
+        TrendStatus.Emerging => "emerging", TrendStatus.Spreading => "spreading", TrendStatus.Widespread => "widespread",
+        TrendStatus.Fading => "fading", TrendStatus.Resurfacing => "resurfacing", _ => null,
+    };
+
+    private static string? KindKey(TrendKind? k) => k switch
+    {
+        TrendKind.Meme => "meme", TrendKind.ViralMoment => "viral-moment", TrendKind.Slang => "slang",
+        TrendKind.CreatorTrend => "creator-trend", TrendKind.OnlineControversy => "online-controversy", _ => null,
+    };
+
+    private static TrendCard TrendCardOf(Trend t, List<SourceRef>? sources) => new(
+        t.Id, t.Name, KindKey(t.Kind), t.Summary, t.ImageUrl,
+        t.ImageSourceId is { } src ? SourceCatalog.Find(src)?.Name : null,
+        StatusKey(t.Status),
+        t.Signals.Select(s => new SignalDto(s.Platform, s.Label, s.Detail, s.Rising, s.Url, s.Series)).ToList(),
+        t.SourceCount, sources ?? [], t.DocumentedByKym, t.Safety == "sensitive", t.Resurfacing, t.FirstSeenAt, t.LastReportAt);
+
+    /// <summary>What ORBIT can and can't see, stated plainly on the Culture page.</summary>
+    public TrendCoverage Coverage()
+    {
+        var names = new Dictionary<string, string>
+        {
+            ["bluesky"] = "Bluesky trending topics",
+            ["mastodon"] = "Mastodon trending hashtags",
+            ["google-trends"] = "Google trending searches (US, Canada, UK)",
+            ["reddit"] = "Reddit r/OutOfTheLoop",
+        };
+        var sources = signalSources.ToList();
+        var checkedList = new List<string> { "Know Your Meme entries and explainers", "Internet-culture reporting from 12 outlets" };
+        checkedList.AddRange(sources.Where(s => s.Configured).Select(s => names.GetValueOrDefault(s.Platform, s.Platform)));
+        return new TrendCoverage(
+            checkedList,
+            sources.Where(s => !s.Configured).Select(s => names.GetValueOrDefault(s.Platform, s.Platform)).ToList(),
+            ["TikTok", "Instagram", "X", "YouTube"]);
+    }
+
+    public async Task<TrendFeed> TrendsAsync(CancellationToken ct)
+    {
+        var since = clock.GetUtcNow().AddDays(-_o.Culture.WindowDays);
+        var considered = await db.Trends.CountAsync(t => t.LastReportAt > since && t.Explainer != null, ct);
+        return new TrendFeed(await TopTrendsAsync(_o.Culture.MaxTrends, ct), considered, Coverage(), await StatusAsync(ct));
+    }
+
+    public async Task<TrendDetail?> TrendAsync(string id, CancellationToken ct)
+    {
+        var t = await db.Trends.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (t is null || t.Safety == "excluded") return null;
+        var articles = await db.Articles.AsNoTracking().Where(a => a.StoryId == id).ToListAsync(ct);
+        var reports = articles
+            .Select(a => (Article: a, Source: SourceCatalog.Find(a.SourceId)))
+            .Where(x => x.Source is not null)
+            .OrderBy(x => x.Article.SourceId == "kym" ? 0 : 1).ThenBy(x => x.Source!.Tier).ThenByDescending(x => x.Article.PublishedAt)
+            .Select(x => new ReportDto(x.Source!.Id, x.Source.Name, x.Source.Tier, x.Source.Region, x.Article.Title, x.Article.Url,
+                x.Article.Excerpt, x.Article.PublishedAt, x.Article.UpdatedAt))
+            .ToList();
+        var sources = reports.Select(r => new SourceRef(r.SourceId, r.SourceName, r.Tier)).DistinctBy(r => r.Id).ToList();
+        var related = (await TopTrendsAsync(8, ct)).Where(r => r.Id != id).Take(3).ToList();
+        var e = t.Explainer;
+        var origin = e?.Origin is { } o
+            ? new OriginDto(o.Text, o.Certainty, o.SourceId is null ? null : SourceCatalog.Find(o.SourceId)?.Name, o.Url)
+            : null;
+        return new TrendDetail(
+            TrendCardOf(t, sources), e?.WhatItIs ?? t.Summary, origin, e?.Meaning, e?.HowUsed, e?.WhyNow, t.SafetyNote,
+            t.Reasons, reports, related, t.Qualifies, e?.Model, e?.GeneratedAt);
     }
 
     // ── Titles ──────────────────────────────────────────────────────────────
@@ -275,6 +369,14 @@ public sealed class ReadService(
                 .ToListAsync(ct);
             hits.AddRange(found.Where(s => !s.IsNoise).Select(s => new SearchHit("story", s.Id, s.Headline, Text.Truncate(s.Summary, 160), s.ImageUrl, s.LastReportAt, s.Category.ToString().ToLowerInvariant())));
         }
+        if (type is null or "all" or "culture")
+        {
+            var norm = Text.Normalize(q);
+            var trends = await db.Trends.AsNoTracking()
+                .Where(t => t.Qualifies && t.LastReportAt > since && (EF.Functions.ILike(t.Name, "%" + q + "%") || EF.Functions.ILike(t.Summary, "%" + q + "%") || t.Keywords.Any(k => k.Contains(norm))))
+                .OrderByDescending(t => t.Score).Take(12).ToListAsync(ct);
+            hits.AddRange(trends.Select(t => new SearchHit("trend", t.Id, t.Name, Text.Truncate(t.Summary, 160), t.ImageUrl, t.LastReportAt, "culture")));
+        }
         if (type is null or "all" or "movie" or "tv")
         {
             var titles = db.Titles.AsNoTracking().Where(t => t.Qualifies);
@@ -302,6 +404,7 @@ public sealed class ReadService(
             .GroupBy(r => r.Job).Select(g => new { g.Key, Last = g.Max(r => r.FinishedAt) }).ToListAsync(ct);
         var news = runs.FirstOrDefault(r => r.Key == IngestionCoordinator.NewsJob)?.Last;
         var ent = runs.FirstOrDefault(r => r.Key == IngestionCoordinator.EntertainmentJob)?.Last;
+        var culture = runs.FirstOrDefault(r => r.Key == IngestionCoordinator.CultureJob)?.Last;
         var now = clock.GetUtcNow();
         var stale = news is null || now - news > TimeSpan.FromMinutes(scheduling.Value.NewsIntervalMinutes * 6);
 
@@ -310,7 +413,7 @@ public sealed class ReadService(
         else if (stale) notices.Add($"News was last refreshed {Ago(now - news.Value)} ago.");
         if (!gemini.Configured) notices.Add("AI-assisted summaries are off; stories show the publisher's own excerpt.");
         if (!tmdb.Configured) notices.Add("Streaming availability isn't verified (no TMDB key configured).");
-        return new DataStatus("live", news, ent, gemini.Configured, tmdb.Configured, stale, notices);
+        return new DataStatus("live", news, ent, culture, gemini.Configured, tmdb.Configured, stale, notices);
     }
 
     public async Task<SystemStatus> SystemAsync(IngestionCoordinator coordinator, CancellationToken ct)

@@ -108,6 +108,7 @@ public sealed record DataStatus(
     string Mode,
     DateTimeOffset? NewsUpdatedAt,
     DateTimeOffset? EntertainmentUpdatedAt,
+    DateTimeOffset? CultureUpdatedAt,
     bool AiSynthesis,
     bool StreamingAvailability,
     bool Stale,
@@ -121,6 +122,7 @@ public sealed record Briefing(
     IReadOnlyList<StoryCard> Top,
     IReadOnlyList<StoryCard> AlsoNotable,
     IReadOnlyList<TitleCard> Screen,
+    IReadOnlyList<TrendCard> Culture,
     int WorldCount,
     int TechCount,
     DataStatus Status);
@@ -150,3 +152,43 @@ public sealed record FeedHealth(string SourceId, string SourceName, string Url, 
 public sealed record RunDto(string Job, DateTimeOffset StartedAt, DateTimeOffset? FinishedAt, string Status, int Items, string? Detail);
 
 public sealed record SystemStatus(DataStatus Data, IReadOnlyList<RunDto> RecentRuns, IReadOnlyList<FeedHealth> Feeds, bool NewsRunning, bool EntertainmentRunning);
+
+public sealed record SignalDto(string Platform, string Label, string Detail, bool Rising, string? Url, IReadOnlyList<int>? Series);
+
+public sealed record TrendCard(
+    string Id,
+    string Name,
+    string? Kind,
+    string Summary,
+    string? ImageUrl,
+    string? ImageCredit,
+    string? Status,
+    IReadOnlyList<SignalDto> Signals,
+    int SourceCount,
+    IReadOnlyList<SourceRef> Sources,
+    bool DocumentedByKym,
+    bool Sensitive,
+    bool Resurfacing,
+    DateTimeOffset FirstSeenAt,
+    DateTimeOffset LastReportAt);
+
+public sealed record OriginDto(string Text, string Certainty, string? SourceName, string? Url);
+
+public sealed record TrendDetail(
+    TrendCard Trend,
+    string WhatItIs,
+    OriginDto? Origin,
+    string? Meaning,
+    string? HowUsed,
+    string? WhyNow,
+    string? SafetyNote,
+    IReadOnlyList<string> Reasons,
+    IReadOnlyList<ReportDto> Reports,
+    IReadOnlyList<TrendCard> Related,
+    bool Qualifies,
+    string? Model,
+    DateTimeOffset? ExplainedAt);
+
+public sealed record TrendCoverage(IReadOnlyList<string> Checked, IReadOnlyList<string> NotConfigured, IReadOnlyList<string> NotAvailable);
+
+public sealed record TrendFeed(IReadOnlyList<TrendCard> Trends, int Considered, TrendCoverage Coverage, DataStatus Status);

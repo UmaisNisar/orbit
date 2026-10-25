@@ -12,6 +12,7 @@ public sealed class OrbitDb(DbContextOptions<OrbitDb> options) : DbContext(optio
     public DbSet<Article> Articles => Set<Article>();
     public DbSet<Story> Stories => Set<Story>();
     public DbSet<Title> Titles => Set<Title>();
+    public DbSet<Trend> Trends => Set<Trend>();
     public DbSet<IngestionRun> IngestionRuns => Set<IngestionRun>();
     public DbSet<FeedStatus> FeedStatuses => Set<FeedStatus>();
 
@@ -56,6 +57,19 @@ public sealed class OrbitDb(DbContextOptions<OrbitDb> options) : DbContext(optio
             e.Property(x => x.Labels).HasColumnType("jsonb").HasConversion(JsonConverter<List<TitleLabel>>(), JsonComparer<List<TitleLabel>>());
             e.Property(x => x.Reasons).HasColumnType("jsonb").HasConversion(JsonConverter<List<string>>(), JsonComparer<List<string>>());
             e.HasIndex(x => new { x.Kind, x.Qualifies });
+        });
+
+        b.Entity<Trend>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasMaxLength(16);
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(24);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Safety).HasMaxLength(12);
+            e.Property(x => x.Explainer).HasColumnType("jsonb").HasConversion(JsonConverter<TrendExplainer?>(), JsonComparer<TrendExplainer?>());
+            e.Property(x => x.Signals).HasColumnType("jsonb").HasConversion(JsonConverter<List<Orbit.Core.Culture.PlatformSignal>>(), JsonComparer<List<Orbit.Core.Culture.PlatformSignal>>());
+            e.Property(x => x.Reasons).HasColumnType("jsonb").HasConversion(JsonConverter<List<string>>(), JsonComparer<List<string>>());
+            e.HasIndex(x => new { x.Qualifies, x.Score });
         });
 
         b.Entity<IngestionRun>(e => e.HasIndex(x => new { x.Job, x.StartedAt }));

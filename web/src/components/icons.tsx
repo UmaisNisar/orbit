@@ -77,6 +77,14 @@ export const IconTv = (p: P) => (
   </Svg>
 );
 
+/** Internet culture: a speech bubble with a spark — the conversation everyone's having. */
+export const IconCulture = (p: P) => (
+  <Svg {...p}>
+    <path d="M5.25 4.75h13.5a2.25 2.25 0 0 1 2.25 2.25v7.25a2.25 2.25 0 0 1-2.25 2.25H12.5l-4.25 3.5v-3.5h-3A2.25 2.25 0 0 1 3 14.25V7a2.25 2.25 0 0 1 2.25-2.25Z" />
+    <path d="M12 7.6l.95 2.15 2.15.95-2.15.95L12 13.8l-.95-2.15-2.15-.95 2.15-.95Z" fill="currentColor" strokeWidth="1" />
+  </Svg>
+);
+
 export const IconSearch = (p: P) => (
   <Svg {...p}>
     <circle cx="10.75" cy="10.75" r="6.5" />

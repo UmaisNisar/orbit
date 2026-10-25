@@ -371,6 +371,131 @@ namespace Orbit.Api.Data.Migrations
 
                     b.ToTable("titles", (string)null);
                 });
+
+            modelBuilder.Entity("Orbit.Api.Data.Trend", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("DocumentedByKym")
+                        .HasColumnType("boolean")
+                        .HasColumnName("documented_by_kym");
+
+                    b.Property<string>("Explainer")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("explainer");
+
+                    b.Property<DateTimeOffset>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<string>("ImageSourceId")
+                        .HasColumnType("text")
+                        .HasColumnName("image_source_id");
+
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("image_url");
+
+                    b.Property<bool>("IsInternetCulture")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_internet_culture");
+
+                    b.PrimitiveCollection<List<string>>("Keywords")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("keywords");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset>("LastReportAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_report_at");
+
+                    b.Property<bool>("MerelyControversial")
+                        .HasColumnType("boolean")
+                        .HasColumnName("merely_controversial");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<bool>("Qualifies")
+                        .HasColumnType("boolean")
+                        .HasColumnName("qualifies");
+
+                    b.Property<string>("Reasons")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("reasons");
+
+                    b.Property<bool>("Resurfacing")
+                        .HasColumnType("boolean")
+                        .HasColumnName("resurfacing");
+
+                    b.Property<string>("Safety")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("safety");
+
+                    b.Property<string>("SafetyNote")
+                        .HasColumnType("text")
+                        .HasColumnName("safety_note");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("double precision")
+                        .HasColumnName("score");
+
+                    b.Property<string>("Signals")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("signals");
+
+                    b.Property<int>("Significance")
+                        .HasColumnType("integer")
+                        .HasColumnName("significance");
+
+                    b.Property<int>("SourceCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("source_count");
+
+                    b.Property<string>("Status")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("summary");
+
+                    b.Property<string>("SynthesisKey")
+                        .HasColumnType("text")
+                        .HasColumnName("synthesis_key");
+
+                    b.Property<DateTimeOffset?>("SynthesizedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("synthesized_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_trends");
+
+                    b.HasIndex("Qualifies", "Score")
+                        .HasDatabaseName("ix_trends_qualifies_score");
+
+                    b.ToTable("trends", (string)null);
+                });
 #pragma warning restore 612, 618
         }
     }

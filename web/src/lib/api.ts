@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { parsePrefs, PREFS_COOKIE, prefsQuery, type Prefs } from "./prefs";
 import type {
   Briefing, Category, Methodology, SearchResults, StoryDetail, StoryFeed, SystemStatus, TitleDetail, TitleFeed, TitleKind, TopicInfo,
+  TrendDetail, TrendFeed,
 } from "./types";
 
 const BASE = (process.env.ORBIT_API_URL ?? "http://localhost:5080").replace(/\/$/, "");
@@ -56,7 +57,9 @@ function withPrefs(path: string, prefs: Prefs, extra: Record<string, string | nu
 
 export const api = {
   briefing: (prefs: Prefs, depth: "quick" | "deep") =>
-    get<Briefing>(withPrefs("/api/briefing", prefs, { depth }), 120, ["briefing"]),
+    get<Briefing>(withPrefs("/api/briefing", prefs, { depth, culture: prefs.culture ? undefined : "0" }), 120, ["briefing"]),
+  trends: () => get<TrendFeed>("/api/trends", 300, ["trends"]),
+  trend: (id: string) => get<TrendDetail>(`/api/trends/${encodeURIComponent(id)}`, 300, ["trends"]),
   stories: (category: Category, prefs: Prefs, topic?: string, page = 1) =>
     get<StoryFeed>(withPrefs("/api/stories", prefs, { category, topic, page, pageSize: 30 }), 120, ["stories"]),
   story: (id: string) => get<StoryDetail>(`/api/stories/${encodeURIComponent(id)}`, 300, ["story"]),

@@ -7,6 +7,7 @@ public sealed class SchedulingOptions
 {
     public int NewsIntervalMinutes { get; set; } = 30;
     public int EntertainmentIntervalHours { get; set; } = 8;
+    public int CultureIntervalMinutes { get; set; } = 60;
     public bool RunInBackground { get; set; } = true;
 }
 
@@ -19,15 +20,16 @@ public sealed class IngestionCoordinator(IServiceScopeFactory scopes, TimeProvid
 {
     public const string NewsJob = "news";
     public const string EntertainmentJob = "entertainment";
+    public const string CultureJob = "culture";
+    public static readonly string[] Jobs = [NewsJob, EntertainmentJob, CultureJob];
 
-    private readonly SemaphoreSlim _news = new(1, 1);
-    private readonly SemaphoreSlim _ent = new(1, 1);
+    private readonly Dictionary<string, SemaphoreSlim> _gates = Jobs.ToDictionary(j => j, _ => new SemaphoreSlim(1, 1));
 
-    public bool IsRunning(string job) => (job == NewsJob ? _news : _ent).CurrentCount == 0;
+    public bool IsRunning(string job) => _gates[job].CurrentCount == 0;
 
     public async Task<bool> RunAsync(string job, CancellationToken ct)
     {
-        var gate = job == NewsJob ? _news : _ent;
+        var gate = _gates[job];
         if (!await gate.WaitAsync(0, ct)) return false;
         try
         {
@@ -37,7 +39,7 @@ public sealed class IngestionCoordinator(IServiceScopeFactory scopes, TimeProvid
             // During a deploy two instances can overlap; a session-level advisory lock makes
             // sure only one of them ingests. The connection stays open for the whole run.
             await db.Database.OpenConnectionAsync(ct);
-            var lockKey = job == NewsJob ? 7_241_001L : 7_241_002L;
+            var lockKey = 7_241_001L + Array.IndexOf(Jobs, job);
             var locked = await db.Database.SqlQueryRaw<bool>("SELECT pg_try_advisory_lock({0}) AS \"Value\"", lockKey).SingleAsync(ct);
             if (!locked)
             {
@@ -58,6 +60,14 @@ public sealed class IngestionCoordinator(IServiceScopeFactory scopes, TimeProvid
                     run.Status = report.FeedErrors > 0 ? "partial" : "ok";
                     run.Detail = $"{report.Fetched} items fetched, {report.NewArticles} new, {report.NewStories} new stories, {report.Synthesized} synthesised, {report.FeedErrors} feed errors" +
                                  (report.Note is null ? "" : $". {report.Note}");
+                }
+                else if (job == CultureJob)
+                {
+                    var r = await scope.ServiceProvider.GetRequiredService<CulturePipeline>().RunAsync(ct);
+                    run.Items = r.NewArticles;
+                    run.Status = r.SignalErrors.Count > 0 ? "partial" : "ok";
+                    run.Detail = $"{r.NewArticles} new reports, {r.NewTrends} new trends, {r.Explained} explained, {r.Qualifying} qualify; signals from {string.Join(", ", r.SignalSources)}" +
+                                 (r.SignalErrors.Count > 0 ? $"; failed: {Trim(string.Join("; ", r.SignalErrors))}" : "");
                 }
                 else
                 {
@@ -132,6 +142,9 @@ public sealed class IngestionWorker(IngestionCoordinator coordinator, Microsoft.
         var news = await coordinator.LastSuccessAsync(IngestionCoordinator.NewsJob, ct);
         if (news is null || now - news > TimeSpan.FromMinutes(o.NewsIntervalMinutes))
             await coordinator.RunAsync(IngestionCoordinator.NewsJob, ct);
+        var culture = await coordinator.LastSuccessAsync(IngestionCoordinator.CultureJob, ct);
+        if (culture is null || now - culture > TimeSpan.FromMinutes(o.CultureIntervalMinutes))
+            await coordinator.RunAsync(IngestionCoordinator.CultureJob, ct);
         var ent = await coordinator.LastSuccessAsync(IngestionCoordinator.EntertainmentJob, ct);
         if (ent is null || now - ent > TimeSpan.FromHours(o.EntertainmentIntervalHours))
             await coordinator.RunAsync(IngestionCoordinator.EntertainmentJob, ct);

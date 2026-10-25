@@ -74,6 +74,15 @@ export function SettingsForm({ initial, topics }: { initial: Prefs; topics: Topi
         />
       </Group>
 
+      <Group title="Internet culture">
+        <Toggle
+          label="Include Internet Culture in the brief"
+          detail="Up to three of the week’s biggest memes and viral moments, after the news. The Culture tab is always there either way."
+          on={prefs.culture}
+          onChange={(v) => update({ ...prefs, culture: v })}
+        />
+      </Group>
+
       <Group title="Briefing">
         <Choice
           label="Default depth"

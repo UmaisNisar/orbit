@@ -69,8 +69,8 @@ await page.reload({ waitUntil: "networkidle" });
 check("theme persists", (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark");
 
 // 6. Preferences: mute a topic, the cookie is written and the brief re-renders.
-await page.getByRole("button", { name: /^Culture:/ }).click();
-await page.getByRole("button", { name: /^Culture:/ }).click();
+await page.getByRole("button", { name: /^Arts & culture:/ }).click();
+await page.getByRole("button", { name: /^Arts & culture:/ }).click();
 const cookie = (await ctx.cookies()).find((c) => c.name === "orbit-prefs");
 check("preference cookie written", !!cookie && decodeURIComponent(cookie.value).includes("culture"));
 
@@ -88,6 +88,21 @@ await page.waitForURL(/\/tv\/tv-\d+/);
 await page.getByRole("radio", { name: /Watching/ }).click();
 await page.reload({ waitUntil: "networkidle" });
 check("watch status persists", (await page.getByRole("radio", { name: /Watching/ }).getAttribute("aria-checked")) === "true");
+
+// 8b. Internet Culture: the fifth tab, a trend explainer with sources, and saving a trend.
+await page.goto(base + "/culture", { waitUntil: "networkidle" });
+check("culture tab in the bar", await page.locator("nav[aria-label='Sections']:visible").getByRole("link", { name: "Culture", exact: true }).isVisible());
+check("culture page has a lead trend", (await page.locator("section[aria-label='Biggest trend'] h2 a").count()) === 1);
+check("coverage limits are stated", (await page.locator("text=don’t offer open trend data").count()) > 0);
+await page.locator("section[aria-label='Biggest trend'] h2 a").click();
+await page.waitForURL(/\/culture\/[a-z0-9]+$/);
+await page.locator("#sources-h").waitFor({ timeout: 30_000 });
+check("trend explains what it is", (await page.locator("text=What it is").count()) > 0);
+check("trend links its sources", (await page.locator("#sources-h + p + ol a[href^='http']").count()) > 0);
+const trendName = (await page.locator("h1").textContent())?.trim() ?? "";
+await page.getByRole("button", { name: "Save" }).first().click();
+await page.goto(base + "/saved", { waitUntil: "networkidle" });
+check("saved trend appears", (await page.locator("ul li a").filter({ hasText: trendName.slice(0, 15) }).count()) > 0, trendName);
 
 // 9. PWA: manifest and service worker; offline fallback serves a cached page.
 const manifest = await page.request.get(base + "/manifest.webmanifest");

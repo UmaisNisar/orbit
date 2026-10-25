@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { IconFilm, IconTech, IconTv, IconWorld } from "@/components/icons";
+import { IconCulture, IconFilm, IconTech, IconTv, IconWorld } from "@/components/icons";
 
-type Fallback = "world" | "tech" | "movie" | "tv";
+type Fallback = "world" | "tech" | "movie" | "tv" | "culture";
 
-const FALLBACK_ICON = { world: IconWorld, tech: IconTech, movie: IconFilm, tv: IconTv };
+const FALLBACK_ICON = { world: IconWorld, tech: IconTech, movie: IconFilm, tv: IconTv, culture: IconCulture };
 
 /**
  * An image in a fixed-ratio frame. The frame reserves its space before the image

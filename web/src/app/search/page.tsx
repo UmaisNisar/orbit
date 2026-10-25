@@ -47,6 +47,7 @@ async function Results({ q, type }: { q: string; type: string }) {
   }
   const groups: [string, SearchHit[]][] = [
     ["Stories", hits.filter((h) => h.type === "story")],
+    ["Internet culture", hits.filter((h) => h.type === "trend")],
     ["Film", hits.filter((h) => h.type === "movie")],
     ["TV", hits.filter((h) => h.type === "tv")],
   ];
@@ -61,7 +62,11 @@ async function Results({ q, type }: { q: string; type: string }) {
               <li key={h.id}>
                 <Link href={href(h)} className="group grid grid-cols-[1fr_auto] items-start gap-4 py-4">
                   <span className="min-w-0">
-                    {h.category && <span className={`t-kicker ${h.category === "world" ? "text-world" : "text-tech"}`}>{CATEGORY_LABEL[h.category]}</span>}
+                    {h.category && (
+                      <span className={`t-kicker ${h.category === "world" ? "text-world" : h.category === "tech" ? "text-tech" : "text-culture"}`}>
+                        {h.category === "culture" ? "Internet culture" : CATEGORY_LABEL[h.category]}
+                      </span>
+                    )}
                     <span className="t-headline mt-1 block font-display group-hover:text-accent">{h.title}</span>
                     {h.subtitle && <span className="t-small mt-1 line-clamp-2 block text-ink-2">{h.subtitle}</span>}
                     {h.type === "story" && h.date && <span className="t-meta mt-1 block">{ago(h.date, now, tz)}</span>}
@@ -70,9 +75,9 @@ async function Results({ q, type }: { q: string; type: string }) {
                     <Picture
                       src={h.imageUrl}
                       alt=""
-                      ratio={h.type === "story" ? "1 / 1" : "2 / 3"}
-                      fallback={h.type === "story" ? (h.category ?? "world") : h.type}
-                      className={`rounded-[8px] ${h.type === "story" ? "w-16" : "w-12"}`}
+                      ratio={h.type === "movie" || h.type === "tv" ? "2 / 3" : "1 / 1"}
+                      fallback={h.type === "trend" ? "culture" : h.type === "story" ? (h.category === "tech" ? "tech" : "world") : h.type}
+                      className={`${h.type === "trend" ? "rounded-[12px]" : "rounded-[8px]"} ${h.type === "movie" || h.type === "tv" ? "w-12" : "w-16"}`}
                       sizes="64px"
                     />
                   )}
@@ -116,5 +121,6 @@ async function Suggestions() {
 
 function href(h: SearchHit) {
   if (h.type === "story") return `/${h.category ?? "world"}/${h.id}`;
+  if (h.type === "trend") return `/culture/${h.id}`;
   return `/${h.type === "movie" ? "movies" : "tv"}/${h.id}`;
 }

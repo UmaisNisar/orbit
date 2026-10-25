@@ -124,6 +124,7 @@ export interface DataStatus {
   mode: "live" | "demo";
   newsUpdatedAt: string | null;
   entertainmentUpdatedAt: string | null;
+  cultureUpdatedAt: string | null;
   aiSynthesis: boolean;
   streamingAvailability: boolean;
   stale: boolean;
@@ -138,6 +139,7 @@ export interface Briefing {
   top: StoryCard[];
   alsoNotable: StoryCard[];
   screen: TitleCard[];
+  culture: TrendCard[];
   worldCount: number;
   techCount: number;
   status: DataStatus;
@@ -162,13 +164,13 @@ export interface TitleFeed {
 }
 
 export interface SearchHit {
-  type: "story" | "movie" | "tv";
+  type: "story" | "movie" | "tv" | "trend";
   id: string;
   title: string;
   subtitle: string | null;
   imageUrl: string | null;
   date: string | null;
-  category: Category | null;
+  category: Category | "culture" | null;
 }
 
 export interface SearchResults { query: string; hits: SearchHit[] }
@@ -185,6 +187,50 @@ export interface SystemStatus {
 
 export interface Methodology {
   editorial: Record<string, Record<string, unknown>>;
+  culture: TrendCoverage;
   sources: { id: string; name: string; homepage: string; tier: number; region: string; feeds: number }[];
   topics: TopicInfo[];
 }
+
+export type TrendStatus = "emerging" | "spreading" | "widespread" | "fading" | "resurfacing";
+export type TrendKind = "meme" | "viral-moment" | "slang" | "creator-trend" | "online-controversy";
+
+export interface SignalDto { platform: string; label: string; detail: string; rising: boolean; url: string | null; series: number[] | null }
+
+export interface TrendCard {
+  id: string;
+  name: string;
+  kind: TrendKind | null;
+  summary: string;
+  imageUrl: string | null;
+  imageCredit: string | null;
+  status: TrendStatus | null;
+  signals: SignalDto[];
+  sourceCount: number;
+  sources: SourceRef[];
+  documentedByKym: boolean;
+  sensitive: boolean;
+  resurfacing: boolean;
+  firstSeenAt: string;
+  lastReportAt: string;
+}
+
+export interface TrendDetail {
+  trend: TrendCard;
+  whatItIs: string;
+  origin: { text: string; certainty: "documented" | "attributed" | "unclear"; sourceName: string | null; url: string | null } | null;
+  meaning: string | null;
+  howUsed: string | null;
+  whyNow: string | null;
+  safetyNote: string | null;
+  reasons: string[];
+  reports: ReportDto[];
+  related: TrendCard[];
+  qualifies: boolean;
+  model: string | null;
+  explainedAt: string | null;
+}
+
+export interface TrendCoverage { checked: string[]; notConfigured: string[]; notAvailable: string[] }
+
+export interface TrendFeed { trends: TrendCard[]; considered: number; coverage: TrendCoverage; status: DataStatus }

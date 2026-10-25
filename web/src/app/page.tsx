@@ -4,6 +4,7 @@ import { RefreshButton } from "@/components/RefreshButton";
 import { MobileTopBar } from "@/components/shell/MobileTopBar";
 import { StoryItem, StoryLead, StoryLine } from "@/components/stories";
 import { PosterCard } from "@/components/titles";
+import { TrendRow } from "@/components/trends";
 import { DataAsOf, EmptyState, ErrorState, Segmented, StatusNotices } from "@/components/ui";
 import { api, readerPrefs } from "@/lib/api";
 import { renderContext } from "@/lib/context";
@@ -134,6 +135,26 @@ function Brief({ b, depth, now, tz }: { b: Briefing; depth: "quick" | "deep"; no
           <div className="mt-7 flex gap-5 text-[0.9rem] md:hidden">
             <Link href="/movies" className="press inline-flex items-center gap-1.5 text-ink-2">Film <IconArrowRight size={16} /></Link>
             <Link href="/tv" className="press inline-flex items-center gap-1.5 text-ink-2">TV <IconArrowRight size={16} /></Link>
+          </div>
+        </section>
+      )}
+
+      {/* ── Internet culture: the lighter counterpoint ───────────── */}
+      {b.culture.length > 0 && (
+        <section aria-labelledby="culture-h" className="mt-14 lg:mt-16">
+          <div className="flex items-end justify-between border-t-2 border-culture pt-3">
+            <div>
+              <p className="t-kicker text-culture">Internet culture</p>
+              <h2 id="culture-h" className="t-display-s mt-1">
+                Online right now
+              </h2>
+            </div>
+            <Link href="/culture" className="press inline-flex items-center gap-1.5 text-[0.9rem] text-ink-2 hover:text-ink">
+              All trends <IconArrowRight size={16} />
+            </Link>
+          </div>
+          <div className="mt-6 grid gap-6 md:grid-cols-3 md:gap-7">
+            {b.culture.map((t) => <TrendRow key={t.id} trend={t} {...ctx} />)}
           </div>
         </section>
       )}

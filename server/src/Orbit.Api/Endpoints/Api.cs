@@ -24,11 +24,24 @@ public static class Api
     {
         var api = app.MapGroup("/api");
 
-        api.MapGet("/briefing", (string? depth, string? interests, string? suppress, string? canada, ReadService read, IMemoryCache cache, HttpContext http, CancellationToken ct) =>
+        api.MapGet("/briefing", (string? depth, string? interests, string? suppress, string? canada, string? culture, ReadService read, IMemoryCache cache, HttpContext http, CancellationToken ct) =>
         {
             var prefs = Prefs(interests, suppress, canada);
             var deep = depth == "deep";
-            return Cached(http, cache, $"briefing:{deep}:{Key(prefs)}", () => read.BriefingAsync(deep, prefs, ct));
+            var withCulture = culture is not ("0" or "false");
+            return Cached(http, cache, $"briefing:{deep}:{withCulture}:{Key(prefs)}", () => read.BriefingAsync(deep, prefs, withCulture, ct));
+        });
+
+        api.MapGet("/trends", (ReadService read, IMemoryCache cache, HttpContext http, CancellationToken ct) =>
+            Cached(http, cache, "trends", () => read.TrendsAsync(ct)));
+
+        api.MapGet("/trends/{id}", async (string id, ReadService read, IMemoryCache cache, HttpContext http, CancellationToken ct) =>
+        {
+            if (id.Length is < 4 or > 16 || !id.All(char.IsLetterOrDigit)) return Results.NotFound();
+            var detail = await cache.GetOrCreateAsync($"trend:{id}", e => { e.AbsoluteExpirationRelativeToNow = CacheFor; return read.TrendAsync(id, ct); });
+            if (detail is null) return Results.NotFound(new { error = "This trend is no longer in ORBIT." });
+            SetCacheHeaders(http);
+            return Results.Ok(detail);
         });
 
         api.MapGet("/stories", (string category, string? topic, string? interests, string? suppress, string? canada, int? page, int? pageSize,
@@ -71,15 +84,16 @@ public static class Api
         {
             if (string.IsNullOrWhiteSpace(q)) return Results.Ok(new { query = "", hits = Array.Empty<object>() });
             if (q.Length > 100) return Results.BadRequest(new { error = "query too long" });
-            if (type is not (null or "all" or "world" or "tech" or "movie" or "tv")) return Results.BadRequest(new { error = "unknown type" });
+            if (type is not (null or "all" or "world" or "tech" or "movie" or "tv" or "culture")) return Results.BadRequest(new { error = "unknown type" });
             return Results.Ok(await read.SearchAsync(q, type, ct));
         });
 
         api.MapGet("/topics", () => Topics.All.Select(t => new { t.Key, t.Label, Category = t.Category.ToString().ToLowerInvariant() }));
 
-        api.MapGet("/methodology", (IOptions<EditorialOptions> o) => new
+        api.MapGet("/methodology", (IOptions<EditorialOptions> o, ReadService read) => new
         {
             editorial = o.Value,
+            culture = read.Coverage(),
             sources = SourceCatalog.All.Select(s => new { s.Id, s.Name, s.Homepage, s.Tier, s.Region, feeds = s.Feeds.Count }),
             topics = Topics.All.Select(t => new { t.Key, t.Label, Category = t.Category.ToString().ToLowerInvariant() }),
         });
@@ -98,7 +112,7 @@ public static class Api
                 return Results.Unauthorized();
             _ = Task.Run(async () =>
             {
-                if (job is IngestionCoordinator.NewsJob or IngestionCoordinator.EntertainmentJob)
+                if (job is not null && IngestionCoordinator.Jobs.Contains(job))
                     await coordinator.RunAsync(job, life.ApplicationStopping);
                 else
                     await worker.RunIfStaleAsync(life.ApplicationStopping);

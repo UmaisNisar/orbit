@@ -11,6 +11,7 @@ public sealed class EditorialOptions
     public NewsOptions News { get; set; } = new();
     public MovieOptions Movies { get; set; } = new();
     public TvOptions Tv { get; set; } = new();
+    public CultureOptions Culture { get; set; } = new();
     public BriefingOptions Briefing { get; set; } = new();
 }
 
@@ -149,4 +150,49 @@ public sealed class BriefingOptions
 
     /// <summary>Reading speed used for the "minutes" estimate.</summary>
     public int WordsPerMinute { get; set; } = 230;
+}
+
+public sealed class CultureOptions
+{
+    /// <summary>Reports older than this aren't ingested, and trends quiet for longer leave the list.</summary>
+    public int WindowDays { get; set; } = 7;
+
+    /// <summary>Evidence floor: this many independent outlets, a Know Your Meme entry, or one outlet plus a measured platform signal.</summary>
+    public int MinOutlets { get; set; } = 2;
+
+    /// <summary>Explainer's 1–5 rubric: 2 = recognisable within a large online community.</summary>
+    public int MinSignificance { get; set; } = 2;
+
+    /// <summary>A Know Your Meme entry with no other coverage or signal needs at least this significance.</summary>
+    public int KymOnlyMinSignificance { get; set; } = 3;
+
+    /// <summary>Online controversies need wider relevance than other trends.</summary>
+    public int ControversyMinSignificance { get; set; } = 3;
+
+    public double RecencyHalfLifeHours { get; set; } = 60;
+
+    /// <summary>Status thresholds.</summary>
+    public int EmergingHours { get; set; } = 96;
+    public int WidespreadOutlets { get; set; } = 3;
+    public int FadingAfterHours { get; set; } = 96;
+
+    /// <summary>A Mastodon hashtag counts as rising when today's accounts are this many times the prior six-day average.</summary>
+    public double MastodonRisingRatio { get; set; } = 3.0;
+    public int MastodonMinAccounts { get; set; } = 25;
+
+    /// <summary>Trends that get an AI explainer per cycle, and how many reach the list and the brief.</summary>
+    public int ExplainBudget { get; set; } = 24;
+    public int MaxTrends { get; set; } = 12;
+    public int BriefingTrends { get; set; } = 3;
+
+    public CultureWeights Weights { get; set; } = new();
+}
+
+public sealed class CultureWeights
+{
+    public double Spread { get; set; } = 0.32;
+    public double Velocity { get; set; } = 0.24;
+    public double Recency { get; set; } = 0.18;
+    public double Significance { get; set; } = 0.18;
+    public double Novelty { get; set; } = 0.08;
 }

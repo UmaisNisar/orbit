@@ -12,6 +12,7 @@ const TYPES = [
   { key: "tech", label: "Tech" },
   { key: "movie", label: "Film" },
   { key: "tv", label: "TV" },
+  { key: "culture", label: "Culture" },
 ];
 
 /**
