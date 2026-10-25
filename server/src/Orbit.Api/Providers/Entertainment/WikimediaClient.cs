@@ -53,9 +53,13 @@ public sealed partial class WikimediaClient(HttpClient http, ILogger<WikimediaCl
         var url = $"https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/{Uri.EscapeDataString(title.Replace(' ', '_'))}/daily/{start:yyyyMMdd}00/{end:yyyyMMdd}00";
         try
         {
-            using var res = await http.GetAsync(url, ct);
+            using var res = await GetWithBackoffAsync(url, ct);
             if (res.StatusCode == System.Net.HttpStatusCode.NotFound) return Enumerable.Repeat(0, days).ToList();
-            res.EnsureSuccessStatusCode();
+            if (!res.IsSuccessStatusCode)
+            {
+                log.LogWarning("Pageviews for {Title} returned {Status}", title, (int)res.StatusCode);
+                return null;
+            }
             using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
             var byDay = new Dictionary<DateOnly, int>();
             foreach (var item in doc.RootElement.GetProperty("items").EnumerateArray())
@@ -73,11 +77,33 @@ public sealed partial class WikimediaClient(HttpClient http, ILogger<WikimediaCl
         }
     }
 
+    // Hosted egress IPs are shared, so Wikimedia's per-IP limits can bite even at low volume.
+    // Requests are spaced through one gate and retried with backoff on 429/503.
+    private static readonly SemaphoreSlim Gate = new(3, 3);
+
+    private async Task<HttpResponseMessage> GetWithBackoffAsync(string url, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            await Gate.WaitAsync(ct);
+            HttpResponseMessage res;
+            try { res = await http.GetAsync(url, ct); }
+            finally { Gate.Release(); }
+            if (res.StatusCode is not (System.Net.HttpStatusCode.TooManyRequests or System.Net.HttpStatusCode.ServiceUnavailable) || attempt >= 4)
+                return res;
+            var wait = res.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(Math.Pow(2, attempt + 1));
+            res.Dispose();
+            await Task.Delay(wait > TimeSpan.FromSeconds(30) ? TimeSpan.FromSeconds(30) : wait, ct);
+        }
+    }
+
     public async Task<PageSummary?> SummaryAsync(string title, CancellationToken ct)
     {
         try
         {
-            var res = await http.GetFromJsonAsync<JsonElement>($"https://en.wikipedia.org/api/rest_v1/page/summary/{Uri.EscapeDataString(title.Replace(' ', '_'))}", ct);
+            using var resp = await GetWithBackoffAsync($"https://en.wikipedia.org/api/rest_v1/page/summary/{Uri.EscapeDataString(title.Replace(' ', '_'))}", ct);
+            resp.EnsureSuccessStatusCode();
+            var res = await resp.Content.ReadFromJsonAsync<JsonElement>(ct);
             string? Str(JsonElement e, string p) => e.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
             string? image = null; int? width = null;
             if (res.TryGetProperty("originalimage", out var img))
@@ -101,7 +127,9 @@ public sealed partial class WikimediaClient(HttpClient http, ILogger<WikimediaCl
         try
         {
             var url = $"https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=extracts&exintro=1&explaintext=1&redirects=1&titles={Uri.EscapeDataString(title)}";
-            var res = await http.GetFromJsonAsync<JsonElement>(url, ct);
+            using var resp = await GetWithBackoffAsync(url, ct);
+            resp.EnsureSuccessStatusCode();
+            var res = await resp.Content.ReadFromJsonAsync<JsonElement>(ct);
             var page = res.GetProperty("query").GetProperty("pages")[0];
             return page.TryGetProperty("extract", out var e) ? e.GetString() : null;
         }
@@ -116,7 +144,9 @@ public sealed partial class WikimediaClient(HttpClient http, ILogger<WikimediaCl
         try
         {
             var url = $"https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&prop=text&section=0&redirects=1&page={Uri.EscapeDataString(title)}";
-            var res = await http.GetFromJsonAsync<JsonElement>(url, ct);
+            using var resp = await GetWithBackoffAsync(url, ct);
+            resp.EnsureSuccessStatusCode();
+            var res = await resp.Content.ReadFromJsonAsync<JsonElement>(ct);
             var html = res.GetProperty("parse").GetProperty("text").GetString();
             if (html is null) return null;
             var doc = new HtmlDocument();
