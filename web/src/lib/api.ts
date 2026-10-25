@@ -67,7 +67,8 @@ export const api = {
   title: (id: string) => get<TitleDetail>(`/api/titles/${encodeURIComponent(id)}`, 900, ["titles"]),
   search: (q: string, type?: string) =>
     get<SearchResults>(`/api/search?q=${encodeURIComponent(q)}${type && type !== "all" ? `&type=${type}` : ""}`, 60, ["search"]),
-  topics: () => get<TopicInfo[]>("/api/topics", 86_400),
+  // Versioned so a renamed topic replaces the cached list instead of waiting out the day.
+  topics: () => get<TopicInfo[]>("/api/topics?v=2", 86_400),
   methodology: () => get<Methodology>("/api/methodology", 3_600),
   status: () => get<SystemStatus>("/api/status", 60, ["status"]),
 };
