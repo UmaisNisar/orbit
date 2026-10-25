@@ -49,7 +49,7 @@ check("scroll restored on back", Math.abs(after - before) < 120, `${before} → 
 await page.goto(base + "/world", { waitUntil: "networkidle" });
 await page.evaluate(() => window.scrollTo(0, 1500));
 await page.waitForTimeout(300);
-await page.locator("nav[aria-label='Sections']:visible").getByText("Tech").click();
+await page.locator("nav[aria-label='Sections']:visible").getByRole("link", { name: "Tech", exact: true }).click();
 await page.waitForURL(/\/tech$/);
 await page.waitForLoadState("networkidle");
 await page.waitForTimeout(500);
