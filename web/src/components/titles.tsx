@@ -116,27 +116,30 @@ export function TitleFeature({ title }: { title: TitleCard }) {
         )}
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(18_17_15/0.96)_0%,rgb(18_17_15/0.82)_45%,rgb(18_17_15/0.35)_100%)] max-md:bg-[linear-gradient(0deg,rgb(18_17_15/0.97)_35%,rgb(18_17_15/0.55)_100%)]" />
       </div>
-      <div className="grid gap-6 p-5 pt-8 md:grid-cols-[13rem_1fr] md:items-end md:gap-9 md:p-9 md:pt-24">
+      <div className="grid grid-cols-[6.5rem_1fr] gap-x-4 gap-y-5 p-5 pt-6 md:grid-cols-[13rem_1fr] md:items-end md:gap-9 md:p-9 md:pt-24">
         <Picture
           src={title.posterUrl}
           alt={`${title.name} poster`}
           ratio="2 / 3"
           priority
           fallback={title.kind}
-          className="w-36 rounded-[6px] shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)] md:w-full"
+          className="rounded-[6px] shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)] md:row-span-2"
           sizes="220px"
         />
-        <div className="max-w-2xl">
-          <div className="mb-3 flex flex-wrap gap-2">
+        <div className="self-end md:self-auto">
+          <div className="mb-3 hidden flex-wrap gap-2 md:flex">
             {title.labels.map((l) => <LabelChip key={l.key} label={l} size="m" />)}
           </div>
+          <p className="t-kicker mb-1.5 text-accent md:hidden">{title.labels[0]?.label}</p>
           <h2 className="t-display-l">
             <Link href={titleHref(title)} className="after:absolute after:inset-0">{title.name}</Link>
           </h2>
           <p className="t-meta mt-2 text-ink-2">{titleMeta(title)}{statusLine(title) ? ` · ${statusLine(title)}` : ""}</p>
-          {title.overview && <p className="t-lede mt-4 line-clamp-3 text-ink-2">{title.overview}</p>}
-          {title.reasons[0] && <p className="mt-4 text-[0.95rem] text-ink">{title.reasons[0]}</p>}
-          <ReviewLine title={title} className="mt-5" />
+        </div>
+        <div className="col-span-2 max-w-2xl md:col-span-1 md:col-start-2">
+          {title.overview && <p className="t-lede line-clamp-3 text-ink-2 max-md:text-[1rem]">{title.overview}</p>}
+          {title.reasons[0] && <p className="mt-3 text-[0.95rem] text-ink">{title.reasons[0]}</p>}
+          <ReviewLine title={title} className="mt-4" />
         </div>
       </div>
     </article>

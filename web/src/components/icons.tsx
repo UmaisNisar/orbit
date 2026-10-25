@@ -39,9 +39,10 @@ export const OrbitMark = ({ gap = "var(--bg)", ...p }: P & { gap?: string }) => 
 
 export const IconToday = (p: P) => (
   <Svg {...p}>
-    <g transform="translate(12 12) rotate(-22)">
-      <ellipse cx="0" cy="0" rx="9.6" ry="3.4" />
-      <circle cx="0" cy="0" r="4.3" fill="currentColor" stroke="none" />
+    <g transform="translate(12 12) rotate(-28)">
+      <path d="M -4.6 -1.6 A 9.8 2.9 0 0 1 4.6 -1.6" />
+      <circle cx="0" cy="0" r="5.2" fill="currentColor" stroke="none" />
+      <path d="M -9.8 0 A 9.8 2.9 0 0 0 9.8 0 M -9.8 0 A 9.8 2.9 0 0 1 -4.9 -2.5 M 9.8 0 A 9.8 2.9 0 0 0 4.9 -2.5" />
     </g>
   </Svg>
 );

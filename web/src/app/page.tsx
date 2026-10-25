@@ -38,28 +38,29 @@ function Brief({ b, depth, now, tz }: { b: Briefing; depth: "quick" | "deep"; no
       <DataAsOf iso={updated ?? b.generatedAt} />
 
       {/* ── Masthead ───────────────────────────────────────────── */}
-      <header className="pt-2 pb-7 lg:grid lg:grid-cols-12 lg:items-end lg:gap-10 lg:pt-12 lg:pb-10">
+      <header className="pt-1 pb-6 lg:grid lg:grid-cols-12 lg:items-end lg:gap-10 lg:pt-12 lg:pb-10">
         <div className="lg:col-span-8">
           <p className="t-kicker text-ink-3">
-            {greeting(new Date(now), tz)} · {dateLine(new Date(now), tz)}
+            <span className="max-sm:hidden">{greeting(new Date(now), tz)} · </span>
+            {dateLine(new Date(now), tz)}
           </p>
-          <h1 className="t-display-xl mt-2.5">Your Daily Brief</h1>
-          <p className="t-lede mt-3 max-w-[36rem]">
+          <h1 className="t-display-xl mt-2">Your Daily Brief</h1>
+          <p className="t-lede mt-2.5 max-w-[36rem] max-sm:text-[1.05rem]">
             {storyCount > 0
               ? `${plural(storyCount, "story", "stories")} that matter today${b.screen.length ? `, and ${b.screen.length === 1 ? "one thing" : `${b.screen.length} things`} worth watching` : ""}.`
               : "A quiet moment in the news cycle."}
           </p>
         </div>
-        <div className="mt-6 flex flex-col gap-4 lg:col-span-4 lg:mt-0 lg:items-end">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.86rem] text-ink-2 lg:justify-end">
-            <span>≈ {b.readingMinutes} min read</span>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 lg:col-span-4 lg:mt-0 lg:flex-col lg:items-end">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.84rem] text-ink-2 lg:justify-end">
+            <span>≈ {b.readingMinutes} min</span>
             {updated && (
               <>
                 <span aria-hidden className="text-ink-3">·</span>
                 <span>Updated {timeOfDay(updated, tz)}</span>
               </>
             )}
-            <RefreshButton className="-ml-1" />
+            <RefreshButton className="-ml-1 max-sm:hidden" />
           </div>
           <Segmented
             label="Briefing depth"
@@ -72,9 +73,11 @@ function Brief({ b, depth, now, tz }: { b: Briefing; depth: "quick" | "deep"; no
         </div>
       </header>
 
-      <div className="mb-8">
-        <StatusNotices status={b.status} />
-      </div>
+      {(b.status.stale || b.status.mode === "demo") && (
+        <div className="mb-8">
+          <StatusNotices status={b.status} only="stale" />
+        </div>
+      )}
 
       {!b.lead ? (
         <EmptyState title="Nothing has cleared ORBIT’s bar yet">
@@ -156,6 +159,7 @@ function Brief({ b, depth, now, tz }: { b: Briefing; depth: "quick" | "deep"; no
         <p className="t-small mt-2 max-w-sm text-ink-2">
           That’s everything that cleared ORBIT’s bar{updated ? ` as of ${timeOfDay(updated, tz)}` : ""}. The brief refreshes through the day; there’s no need to keep checking.
         </p>
+        <RefreshButton className="mt-4 sm:hidden" />
         <div className="mt-6 flex gap-2">
           <Link href="/world" className="press inline-flex h-10 items-center gap-1.5 rounded-full bg-surface px-4 text-[0.9rem] font-medium">More World</Link>
           <Link href="/tech" className="press inline-flex h-10 items-center gap-1.5 rounded-full bg-surface px-4 text-[0.9rem] font-medium">More Tech</Link>

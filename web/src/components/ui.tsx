@@ -139,7 +139,7 @@ export function Segmented<T extends string>({ value, options, label }: { value: 
           replace
           scroll={false}
           aria-current={o.value === value ? "true" : undefined}
-          className={`press grid h-9 min-w-[5.5rem] place-items-center rounded-full px-4 text-[0.86rem] font-medium transition-colors ${
+          className={`press grid h-9 min-w-[5.25rem] place-items-center rounded-full px-4 text-[0.86rem] font-medium transition-colors ${
             o.value === value ? "bg-bg-elev text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_0.5px_var(--rule)]" : "text-ink-2 hover:text-ink"
           }`}
         >
