@@ -4,6 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { tick } from "@/lib/client-store";
+
+/** Tapping the tab you're already on scrolls back to the top, as in native apps. */
+function onTab(active: boolean) {
+  tick();
+  if (active) window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
 import { activeSection, SECTIONS, TODAY } from "./nav";
 
 /**
@@ -44,7 +50,7 @@ export function MobileTabBar() {
     >
       <Link
         href={TODAY.href}
-        onClick={tick}
+        onClick={() => onTab(todayOn)}
         aria-current={todayOn ? "page" : undefined}
         aria-label="Today's brief"
         className={`glass press grid size-[var(--tabbar-h)] shrink-0 place-items-center rounded-full transition-colors ${todayOn ? "text-accent" : "text-ink-2"}`}
@@ -66,7 +72,7 @@ export function MobileTabBar() {
             <li key={s.key} className="relative">
               <Link
                 href={s.href}
-                onClick={tick}
+                onClick={() => onTab(on && pathname === s.href)}
                 aria-current={on ? "page" : undefined}
                 className={`press flex h-full flex-col items-center justify-center gap-[3px] rounded-full transition-colors ${on ? "text-accent" : "text-ink-2"}`}
               >

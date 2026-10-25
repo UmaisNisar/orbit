@@ -385,7 +385,8 @@ a {
   padding-inline: max(var(--gutter), env(safe-area-inset-left));
 }
 
-.pb-nav { padding-bottom: var(--nav-clear); }
+/* Room for the phone tab bar (zero on desktop) plus breathing space at the end of every page. */
+.pb-nav { padding-bottom: calc(var(--nav-clear) + 3.5rem); }
 
 /* ── Motion ────────────────────────────────────────────────────────────── */
 

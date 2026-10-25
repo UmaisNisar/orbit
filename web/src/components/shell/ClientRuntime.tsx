@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconOffline } from "@/components/icons";
 import { onToast, type Toast } from "@/lib/client-store";
 import { activeSection } from "./nav";
@@ -14,6 +14,26 @@ import { activeSection } from "./nav";
  */
 export function ClientRuntime() {
   const pathname = usePathname();
+  const popped = useRef(false);
+
+  useEffect(() => {
+    const onPop = () => {
+      popped.current = true;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  useEffect(() => {
+    // A new screen starts at the top. Next only scrolls when the new page's top is off-screen,
+    // and the loading skeleton can change the page height mid-navigation, so it sometimes
+    // landed halfway down. Back/forward keep their restored position.
+    if (popped.current) {
+      popped.current = false;
+      return;
+    }
+    if (!window.location.hash) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
 
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {

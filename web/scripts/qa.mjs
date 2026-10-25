@@ -45,6 +45,18 @@ await page.waitForTimeout(700);
 const after = await page.evaluate(() => window.scrollY);
 check("scroll restored on back", Math.abs(after - before) < 120, `${before} → ${after}`);
 
+// 3b. Switching tabs from a scrolled page starts the new screen at the top; the page ends with padding.
+await page.goto(base + "/world", { waitUntil: "networkidle" });
+await page.evaluate(() => window.scrollTo(0, 1500));
+await page.waitForTimeout(300);
+await page.locator("nav[aria-label='Sections']:visible").getByText("Tech").click();
+await page.waitForURL(/\/tech$/);
+await page.waitForLoadState("networkidle");
+await page.waitForTimeout(500);
+check("new tab starts at top", (await page.evaluate(() => window.scrollY)) < 5, String(await page.evaluate(() => window.scrollY)));
+const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".pb-nav")).paddingBottom));
+check("bottom padding clears the tab bar", pad > 100, `${pad}px`);
+
 // 4. Saved persists across reloads.
 await page.goto(base + "/saved", { waitUntil: "networkidle" });
 await page.reload({ waitUntil: "networkidle" });
