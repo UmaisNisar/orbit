@@ -458,3 +458,19 @@ a {
   }
   .section-tech .t-kicker { font-family: var(--font-mono); letter-spacing: 0.04em; }
 }
+
+/* Phone tab bar. Full size at rest; while reading it narrows to icons only (iOS-style),
+   and opens again on the way back up. Only the bar changes size; page content never moves. */
+@layer components {
+  .tabbar-today { width: var(--tabbar-h); height: var(--tabbar-h); transition: width 380ms var(--ease-spring), height 380ms var(--ease-spring), color 200ms; }
+  .tabbar-today-inner { width: calc(var(--tabbar-h) - 10px); height: calc(var(--tabbar-h) - 10px); transition: width 380ms var(--ease-spring), height 380ms var(--ease-spring), background-color 300ms; }
+  .tabbar-capsule { height: var(--tabbar-h); max-width: 23.5rem; transition: height 380ms var(--ease-spring), max-width 380ms var(--ease-spring); }
+  .tabbar-tab { gap: 3px; transition: gap 300ms var(--ease-out-soft), color 200ms; }
+  .tabbar-label { display: block; height: 13px; line-height: 13px; overflow: hidden; transition: height 300ms var(--ease-out-soft), opacity 200ms; }
+
+  .tabbar[data-compact="true"] .tabbar-today { width: 50px; height: 50px; }
+  .tabbar[data-compact="true"] .tabbar-today-inner { width: 40px; height: 40px; }
+  .tabbar[data-compact="true"] .tabbar-capsule { height: 50px; max-width: 15rem; }
+  .tabbar[data-compact="true"] .tabbar-tab { gap: 0; }
+  .tabbar[data-compact="true"] .tabbar-label { height: 0; opacity: 0; }
+}
