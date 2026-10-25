@@ -23,6 +23,7 @@ public sealed class CulturePipeline(
     OrbitDb db,
     ArticleIngestor ingestor,
     TrendWriter writer,
+    IOptions<GeminiOptions> gemini,
     IEnumerable<ITrendSignalSource> signalSources,
     LeadImageFinder images,
     IOptions<EditorialOptions> editorial,
@@ -118,18 +119,31 @@ public sealed class CulturePipeline(
         var cooldown = now.AddHours(-3);
         // Spend explainer calls where the evidence is: Know Your Meme entries and multi-outlet coverage first.
         var candidates = await db.Trends
-            .Where(t => t.LastReportAt > since && t.Safety != "excluded" && t.IsInternetCulture)
+            .Where(t => t.LastReportAt > since && t.Safety != "excluded" && (t.IsInternetCulture || t.Explainer == null))
             .OrderByDescending(t => (t.DocumentedByKym ? 3 : 0) + t.SourceCount).ThenByDescending(t => t.LastReportAt)
             .Take(_o.ExplainBudget * 2).ToListAsync(ct);
         var ids = candidates.Select(t => t.Id).ToList();
         var arts = (await db.Articles.Where(a => ids.Contains(a.StoryId!)).ToListAsync(ct)).GroupBy(a => a.StoryId!).ToDictionary(g => g.Key, g => g.ToList());
+
+        // Explanations written by a fallback model (when the primary's quota ran out) are redone
+        // by the primary model later, so a busy day doesn't lock in a weaker classification.
+        var primary = gemini.Value.Models.FirstOrDefault();
+        var upgrades = await db.Trends
+            .Where(t => t.LastReportAt > since && t.Explainer != null && t.SynthesizedAt < now.AddHours(-6) && t.Safety != "excluded")
+            .ToListAsync(ct);
+        upgrades = upgrades.Where(t => t.Explainer!.Model != primary).OrderByDescending(t => (t.DocumentedByKym ? 3 : 0) + t.SourceCount).Take(_o.ExplainBudget / 3).ToList();
+        foreach (var u in upgrades.Where(u => candidates.All(c => c.Id != u.Id))) candidates.Add(u);
+        var upgradeIds = upgrades.Select(u => u.Id).ToList();
+        foreach (var a in await db.Articles.Where(a => upgradeIds.Contains(a.StoryId!)).ToListAsync(ct))
+            if (!arts.TryGetValue(a.StoryId!, out var l)) arts[a.StoryId!] = [a]; else if (l.All(x => x.Id != a.Id)) l.Add(a);
 
         var queue = new List<TrendInput>();
         foreach (var t in candidates)
         {
             if (!arts.TryGetValue(t.Id, out var list)) continue;
             var key = string.Join(',', list.Select(a => a.Id).Order());
-            if (t.SynthesisKey == key || t.SynthesizedAt > cooldown) continue;
+            var upgrade = upgrades.Contains(t);
+            if (!upgrade && (t.SynthesisKey == key || t.SynthesizedAt > cooldown)) continue;
             var reports = list.GroupBy(a => a.SourceId).Select(g => g.OrderByDescending(a => a.PublishedAt).First())
                 .OrderBy(a => a.SourceId == "kym" ? 0 : 1).ThenBy(a => SourceCatalog.Find(a.SourceId)?.Tier ?? 3)
                 .Take(TrendWriter.ReportsPerTrend).ToList();
@@ -149,7 +163,8 @@ public sealed class CulturePipeline(
                 var t = byId[r.TrendId];
                 var list = arts[r.TrendId];
                 foreach (var a in list.Where(a => r.OutlierArticleIds.Contains(a.Id))) a.StoryId = null;
-                t.IsInternetCulture = r.IsInternetCulture;
+                // Know Your Meme documents internet culture by definition; the model only judges its significance.
+                t.IsInternetCulture = r.IsInternetCulture || list.Any(a => a.SourceId == "kym");
                 t.Kind = r.Kind;
                 t.Name = r.Name;
                 t.Summary = r.Explainer.WhatItIs;
@@ -227,7 +242,7 @@ public sealed class CulturePipeline(
 
             var verdict = scorer.Score(new TrendEvidence(
                 t.SourceCount, t.DocumentedByKym, t.FirstSeenAt, t.LastReportAt, t.Significance,
-                IsInternetCulture: t.Explainer is not null && t.IsInternetCulture,
+                IsInternetCulture: t.Explainer is not null && (t.IsInternetCulture || t.DocumentedByKym),
                 Excluded: t.Safety == "excluded",
                 t.MerelyControversial, t.Resurfacing, matched, t.Kind), now);
             t.Qualifies = verdict.Qualifies;

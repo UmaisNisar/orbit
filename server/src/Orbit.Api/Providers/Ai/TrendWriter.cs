@@ -52,6 +52,8 @@ public sealed class TrendWriter(GeminiClient gemini, ILogger<TrendWriter> log)
         - isInternetCulture = true only for memes, viral videos/moments, online jokes and formats, internet slang, creator-driven trends,
           and online controversies that are themselves about internet culture. Ordinary news, product launches, game reviews, deals,
           celebrity gossip with no online-culture angle, and sports results are false.
+        - Reports from Know Your Meme describe internet culture by definition. Judge their significance by how widely the reports say
+          the meme or moment is being used, not by whether you already know it.
         - significance: 5 = crossed into mainstream culture (TV, politics, brands); 4 = widely recognisable across platforms;
           3 = big within a large community; 2 = notable but niche; 1 = trivial.
         - resurfacing = true only if a report says an older meme is being widely used again now. Anniversary posts and
