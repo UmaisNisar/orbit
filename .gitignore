@@ -1,0 +1,9 @@
+.shots/
+.api.log
+.web.log
+**/bin/
+**/obj/
+*.user
+.vs/
+.idea/
+.DS_Store

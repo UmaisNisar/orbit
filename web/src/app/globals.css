@@ -1,0 +1,459 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────────────────
+   ORBIT design tokens
+
+   Two reading themes — Paper (light) and Night (dark) — plus a third, the
+   Screening Room, used by Film and TV in either theme so artwork always sits
+   on a dark, warm ground the way it would in a cinema.
+
+   Colour is semantic and sparse: ink carries hierarchy, the accent marks
+   interaction, and "signal" (a muted vermilion) is reserved for things that are
+   genuinely unfolding. Nothing is pure white or pure black.
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3efe7;
+  --bg-elev: #faf8f3;
+  --surface: #ebe6dc;
+  --surface-2: #e2dccf;
+  --ink: #1c1b19;
+  --ink-2: #555149;
+  --ink-3: #85806f;
+  --rule: rgb(28 27 25 / 0.11);
+  --rule-strong: rgb(28 27 25 / 0.2);
+  --accent: #284a7e;
+  --accent-ink: #faf8f3;
+  --accent-soft: rgb(40 74 126 / 0.09);
+  --signal: #b0412c;
+  --signal-soft: rgb(176 65 44 / 0.1);
+  --warn: #9a640f;
+  --warn-soft: rgb(154 100 15 / 0.1);
+  --ok: #2e6a4d;
+  --focus: #284a7e;
+  --world: #284a7e;
+  --tech: #2f6664;
+  --film: #a0532c;
+  --tv: #6a4b86;
+  --shadow-float: 0 1px 0 rgb(255 255 255 / 0.65) inset, 0 0 0 0.5px rgb(28 27 25 / 0.12),
+    0 10px 30px -8px rgb(40 32 20 / 0.22), 0 2px 6px rgb(40 32 20 / 0.06);
+  --glass: rgb(250 248 243 / 0.72);
+  --glass-strong: rgb(250 248 243 / 0.9);
+  --scrim: rgb(28 24 18 / 0.32);
+  --img-veil: rgb(243 239 231 / 0);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121315;
+  --bg-elev: #1a1b1e;
+  --surface: #1d1e21;
+  --surface-2: #26272b;
+  --ink: #ebe6dd;
+  --ink-2: #aea89d;
+  --ink-3: #7c776d;
+  --rule: rgb(235 230 221 / 0.09);
+  --rule-strong: rgb(235 230 221 / 0.17);
+  --accent: #9fb6e4;
+  --accent-ink: #111318;
+  --accent-soft: rgb(159 182 228 / 0.12);
+  --signal: #e88c73;
+  --signal-soft: rgb(232 140 115 / 0.13);
+  --warn: #e0ad58;
+  --warn-soft: rgb(224 173 88 / 0.12);
+  --ok: #82c6a2;
+  --focus: #9fb6e4;
+  --world: #9fb6e4;
+  --tech: #8cc7bf;
+  --film: #e5a07a;
+  --tv: #c3a6de;
+  --shadow-float: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 0 0 0.5px rgb(255 255 255 / 0.1),
+    0 12px 34px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.3);
+  --glass: rgb(30 31 35 / 0.66);
+  --glass-strong: rgb(30 31 35 / 0.9);
+  --scrim: rgb(0 0 0 / 0.5);
+  --img-veil: rgb(18 19 21 / 0.08);
+}
+
+/* The Screening Room: Film & TV, in both themes. Warm, dark, quiet.
+   .screen-tokens swaps the palette only (used by chrome while you're in the room);
+   .screen-room also paints the ground. */
+.screen-room,
+.screen-tokens {
+  color-scheme: dark;
+  --bg: #12110f;
+  --bg-elev: #1b1916;
+  --surface: #1e1c19;
+  --surface-2: #2a2723;
+  --ink: #f0eae0;
+  --ink-2: #b4ac9f;
+  --ink-3: #847d71;
+  --rule: rgb(240 234 224 / 0.09);
+  --rule-strong: rgb(240 234 224 / 0.18);
+  --accent: #e2b77c;
+  --accent-ink: #15130f;
+  --accent-soft: rgb(226 183 124 / 0.12);
+  --focus: #e2b77c;
+  --signal: #ec9474;
+  --img-veil: rgb(0 0 0 / 0);
+  --glass: rgb(32 29 25 / 0.68);
+  --glass-strong: rgb(32 29 25 / 0.92);
+  --shadow-float: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 0 0 0.5px rgb(255 255 255 / 0.1),
+    0 12px 34px -8px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.screen-room {
+  background: var(--bg);
+  color: var(--ink);
+}
+:root[data-room="screen"],
+:root[data-room="screen"] body {
+  background: #12110f;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-ok: var(--ok);
+  --color-world: var(--world);
+  --color-tech: var(--tech);
+  --color-film: var(--film);
+  --color-tv: var(--tv);
+  --font-display: var(--font-newsreader), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-serif: var(--font-newsreader), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-sans: var(--font-hanken), ui-sans-serif, -apple-system, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --ease-spring: cubic-bezier(0.32, 1.32, 0.42, 1);
+  --ease-out-soft: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+@layer base {
+/* ── Base ──────────────────────────────────────────────────────────────── */
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  font-feature-settings: "kern", "liga", "calt";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+img {
+  color: transparent; /* hide alt text flashes while loading */
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+}
+
+@layer components {
+/* ── Type system ───────────────────────────────────────────────────────── */
+
+.t-display-xl,
+.t-display-l,
+.t-display-m,
+.t-display-s,
+.t-headline {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  font-optical-sizing: auto;
+}
+.t-display-xl { font-size: clamp(2.05rem, 1.35rem + 2.6vw, 3.55rem); line-height: 1.04; letter-spacing: -0.022em; }
+.t-display-l  { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.6rem); line-height: 1.08; letter-spacing: -0.018em; }
+.t-display-m  { font-size: clamp(1.4rem, 1.16rem + 0.9vw, 1.9rem); line-height: 1.14; }
+.t-display-s  { font-size: clamp(1.18rem, 1.06rem + 0.42vw, 1.42rem); line-height: 1.2; }
+.t-headline   { font-size: 1.08rem; line-height: 1.28; letter-spacing: -0.004em; }
+
+.t-lede {
+  font-family: var(--font-serif);
+  font-size: clamp(1.1rem, 1.03rem + 0.3vw, 1.3rem);
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.t-body-serif {
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+
+.t-body { font-size: 0.97rem; line-height: 1.55; text-wrap: pretty; }
+.t-small { font-size: 0.875rem; line-height: 1.5; }
+
+.t-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+.t-meta {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.t-mono { font-family: var(--font-mono); letter-spacing: 0; }
+
+.t-numeral {
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.measure { max-width: 42rem; }
+
+/* ── Rules & surfaces ──────────────────────────────────────────────────── */
+
+.rule-t { border-top: 1px solid var(--rule); }
+.rule-b { border-bottom: 1px solid var(--rule); }
+.rule-strong-t { border-top: 1px solid var(--rule-strong); }
+.hairline { box-shadow: inset 0 0 0 1px var(--rule); }
+
+/* Section mark: a short, heavy rule above section titles, coloured by category. */
+.section-mark {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  border-top: 2px solid var(--ink);
+  padding-top: 0.7rem;
+}
+
+/* ── Imagery ───────────────────────────────────────────────────────────── */
+
+.img-frame {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  isolation: isolate;
+}
+.img-frame > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 400ms var(--ease-out-soft), transform 900ms var(--ease-out-soft);
+}
+.img-frame::after {
+  /* A whisper of the page colour over photos keeps them from shouting in dark mode. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--img-veil);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.04);
+  pointer-events: none;
+}
+.img-frame[data-state="loading"] > img { opacity: 0; }
+
+/* ── Floating chrome (glass) ───────────────────────────────────────────── */
+/* Glass is only used for chrome that floats over moving content: the mobile
+   tab bar, the compact top bar, sheets' grab handle area. Content is opaque. */
+
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass);
+  box-shadow: var(--shadow-float);
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--glass-strong); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--glass-strong); }
+  .glass::before { display: none; }
+}
+@media (prefers-contrast: more) {
+  .glass { background: var(--bg-elev); box-shadow: 0 0 0 1px var(--ink-2); }
+  :root { --rule: rgb(28 27 25 / 0.35); --ink-3: var(--ink-2); }
+  :root[data-theme="dark"] { --rule: rgb(235 230 221 / 0.35); }
+}
+
+/* ── Interaction ───────────────────────────────────────────────────────── */
+
+.press {
+  transition: transform 160ms var(--ease-out-soft), opacity 160ms var(--ease-out-soft), background-color 160ms;
+  touch-action: manipulation;
+}
+.press:active { transform: scale(0.975); }
+
+.link-quiet {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 260ms var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .link-quiet:hover { background-size: 100% 1px; }
+  .hover-lift:hover .hover-img > img { transform: scale(1.025); }
+  .hover-lift:hover .hover-title { color: var(--accent); }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+.snap-row {
+  display: grid;
+  grid-auto-flow: column;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+.snap-row::-webkit-scrollbar { display: none; }
+.snap-row > * { scroll-snap-align: start; }
+
+/* ── Layout ────────────────────────────────────────────────────────────── */
+
+:root {
+  --gutter: 1.125rem;
+  --tabbar-h: 64px;
+  --nav-clear: calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom));
+  --topbar-h: 52px;
+  --masthead-h: 64px;
+}
+@media (min-width: 768px) { :root { --gutter: 2rem; } }
+@media (min-width: 1024px) { :root { --gutter: 2.5rem; --nav-clear: 0px; } }
+
+.page {
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left));
+}
+
+.pb-nav { padding-bottom: var(--nav-clear); }
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 520ms var(--ease-out-soft) both; }
+
+@keyframes shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.skeleton {
+  background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.6s linear infinite;
+  border-radius: 4px;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.pulse-dot { animation: pulse-dot 2.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+
+/* Long reading lines never exceed the measure; links inside prose are underlined. */
+.prose-orbit p + p { margin-top: 1em; }
+.prose-orbit a { text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+
+}
+
+/* Section motifs: quiet, decorative identities for World (meridians) and Tech (a fine grid). */
+@layer components {
+  .motif {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: min(46vw, 30rem);
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.55;
+    mask-image: linear-gradient(to left, black 10%, transparent 90%);
+  }
+  .motif-world {
+    background:
+      radial-gradient(ellipse 60% 120% at 100% 50%, transparent 58%, var(--rule) 58.3%, transparent 58.8%),
+      radial-gradient(ellipse 45% 120% at 100% 50%, transparent 58%, var(--rule) 58.3%, transparent 58.8%),
+      radial-gradient(ellipse 30% 120% at 100% 50%, transparent 58%, var(--rule) 58.3%, transparent 58.8%),
+      repeating-linear-gradient(0deg, transparent 0 27px, var(--rule) 27px 28px);
+  }
+  .motif-tech {
+    background-image: radial-gradient(var(--rule-strong) 1px, transparent 1.2px);
+    background-size: 14px 14px;
+  }
+  .section-tech .t-kicker { font-family: var(--font-mono); letter-spacing: 0.04em; }
+}

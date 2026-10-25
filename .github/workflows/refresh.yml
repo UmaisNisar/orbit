@@ -1,0 +1,25 @@
+name: Refresh data
+
+# The API sleeps when idle on its free host. This wakes it every two hours and asks it
+# to run any ingestion job whose data is stale (news every 30 min while awake, Film & TV
+# every 8 h). The request returns immediately; ingestion runs on the server.
+on:
+  schedule:
+    - cron: "7 */2 * * *"
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake the API and trigger stale jobs
+        env:
+          API: ${{ secrets.ORBIT_API_URL }}
+          KEY: ${{ secrets.ORBIT_REFRESH_KEY }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -m 60 "$API/health") && [ "$code" = "200" ] && break
+            echo "waiting for API ($code)"; sleep 15
+          done
+          curl -sf -m 60 -X POST -H "X-Orbit-Key: $KEY" "$API/api/admin/refresh"
