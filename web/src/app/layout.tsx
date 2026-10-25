@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { DesktopNav } from "@/components/shell/DesktopNav";
 import { MobileTabBar } from "@/components/shell/MobileTabBar";
 import { ClientRuntime } from "@/components/shell/ClientRuntime";
+import { SwipeTabs } from "@/components/shell/SwipeTabs";
 import { parseTheme, THEME_COOKIE } from "@/lib/prefs";
 import "./globals.css";
 
@@ -66,6 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <MobileTabBar />
         <ClientRuntime />
+        <SwipeTabs />
       </body>
     </html>
   );
