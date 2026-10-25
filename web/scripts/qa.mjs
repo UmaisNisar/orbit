@@ -57,6 +57,21 @@ check("new tab starts at top", (await page.evaluate(() => window.scrollY)) < 5, 
 const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".pb-nav")).paddingBottom));
 check("bottom padding clears the tab bar", pad > 100, `${pad}px`);
 
+// 3c. Dragging along the tab bar moves the lens and lands on the section under the finger.
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.waitForTimeout(400);
+const capsuleBox = await page.locator(".tabbar-capsule:visible").boundingBox();
+await page.mouse.move(capsuleBox.x + capsuleBox.width * 0.1, capsuleBox.y + capsuleBox.height / 2);
+await page.mouse.down();
+await page.mouse.move(capsuleBox.x + capsuleBox.width * 0.9, capsuleBox.y + capsuleBox.height / 2, { steps: 10 });
+await page.mouse.up();
+await page.waitForURL(/\/culture$/, { timeout: 15000 }).catch(() => {});
+check("drag along the bar switches section", page.url().endsWith("/culture"), page.url());
+
+// 3d. Today always carries the culture section (empty weeks say so rather than vanish).
+await page.goto(base + "/", { waitUntil: "networkidle" });
+check("today has the culture section", (await page.locator("#culture-h").count()) > 0);
+
 // 4. Saved persists across reloads.
 await page.goto(base + "/saved", { waitUntil: "networkidle" });
 await page.reload({ waitUntil: "networkidle" });

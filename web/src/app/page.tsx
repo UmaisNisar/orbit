@@ -22,13 +22,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     <>
       <MobileTopBar title="Today" />
       <div className="page pb-nav">
-        {res.ok ? <Brief b={res.data} depth={depth} now={now} tz={tz} /> : <ErrorState message={res.message} retryHref="/" />}
+        {res.ok ? <Brief b={res.data} depth={depth} culture={prefs.culture} now={now} tz={tz} /> : <ErrorState message={res.message} retryHref="/" />}
       </div>
     </>
   );
 }
 
-function Brief({ b, depth, now, tz }: { b: Briefing; depth: "quick" | "deep"; now: number; tz: string }) {
+function Brief({ b, depth, culture, now, tz }: { b: Briefing; depth: "quick" | "deep"; culture: boolean; now: number; tz: string }) {
   const ctx = { now, tz };
   const storyCount = (b.lead ? 1 : 0) + b.top.length;
   const updated = b.status.newsUpdatedAt;
@@ -140,7 +140,7 @@ function Brief({ b, depth, now, tz }: { b: Briefing; depth: "quick" | "deep"; no
       )}
 
       {/* ── Internet culture: the lighter counterpoint ───────────── */}
-      {b.culture.length > 0 && (
+      {culture && (
         <section aria-labelledby="culture-h" className="mt-14 lg:mt-16">
           <div className="flex items-end justify-between border-t-2 border-culture pt-3">
             <div>
@@ -153,9 +153,17 @@ function Brief({ b, depth, now, tz }: { b: Briefing; depth: "quick" | "deep"; no
               All trends <IconArrowRight size={16} />
             </Link>
           </div>
-          <div className="mt-6 grid gap-6 md:grid-cols-3 md:gap-7">
-            {b.culture.map((t) => <TrendRow key={t.id} trend={t} {...ctx} />)}
-          </div>
+          {b.culture.length > 0 ? (
+            <div className="mt-6 grid gap-6 md:grid-cols-3 md:gap-7">
+              {b.culture.map((t) => <TrendRow key={t.id} trend={t} {...ctx} />)}
+            </div>
+          ) : (
+            // The brief leaves out sensitive trends, so on a thin week this can be empty while the Culture page isn't.
+            <p className="t-small mt-4 max-w-[38rem] text-ink-2">
+              No meme or viral moment has clearly spread beyond one corner of the internet today.{" "}
+              <Link href="/culture" className="link-quiet text-ink">See what ORBIT is tracking</Link>
+            </p>
+          )}
         </section>
       )}
 

@@ -1,11 +1,19 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { animate, motionValue } from "motion/react";
 import { useEffect } from "react";
 import { tick } from "@/lib/client-store";
 import { SECTIONS, TODAY } from "./nav";
 
 const ORDER: string[] = [TODAY.href, ...SECTIONS.map((s) => s.href)];
+
+/**
+ * How far a live swipe has dragged towards the next tab (−1…1), shared with the tab bar so
+ * its lens travels with the finger. Only meaningful while swipeLive.on.
+ */
+export const swipe = motionValue(0);
+export const swipeLive = { on: false };
 const EDGE = 24;          // px from the screen edge reserved for the OS back/forward gesture
 const DISTANCE = 70;      // px of travel to switch
 const DOMINANCE = 1.8;    // horizontal travel must exceed vertical by this factor
@@ -43,9 +51,11 @@ export function SwipeTabs() {
       return false;
     };
 
-    const reset = (animate: boolean) => {
+    const reset = (smooth: boolean) => {
+      // The lens glides back to its tab, then the bar takes it over again.
+      if (swipeLive.on) animate(swipe, 0, { duration: reduced ? 0 : 0.26, ease: [0.22, 0.8, 0.24, 1] }).then(() => (swipeLive.on = false));
       if (!main) return;
-      main.style.transition = animate && !reduced ? "transform 260ms var(--ease-out-soft), opacity 260ms" : "";
+      main.style.transition = smooth && !reduced ? "transform 260ms var(--ease-out-soft), opacity 260ms" : "";
       main.style.transform = "";
       main.style.opacity = "";
     };
@@ -68,6 +78,8 @@ export function SwipeTabs() {
       const target = dx < 0 ? next : prev;
       // Resistance: free-ish towards a neighbour, stiff where there's none.
       const shift = target ? dx * 0.35 : dx * 0.08;
+      swipeLive.on = true;
+      swipe.set(Math.max(-1, Math.min(1, (-dx / (window.innerWidth * 0.55)) * (target ? 1 : 0.15))));
       if (!reduced) {
         main.style.transition = "";
         main.style.transform = `translate3d(${shift}px,0,0)`;
@@ -85,6 +97,9 @@ export function SwipeTabs() {
       start = null;
       if (horizontal && target && Math.abs(dx) > DISTANCE && Math.abs(dx) > Math.abs(dy) * DOMINANCE && (fast || Math.abs(dx) > 140)) {
         tick();
+        // Hand the lens to the tab bar where it is; it glides on to the new tab from there.
+        swipeLive.on = false;
+        swipe.jump(0);
         sessionStorage.setItem("orbit:swipe-in", dx < 0 ? "from-right" : "from-left");
         router.push(target);
         return;
