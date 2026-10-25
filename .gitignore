@@ -7,3 +7,4 @@
 .vs/
 .idea/
 .DS_Store
+.web-prod.log
