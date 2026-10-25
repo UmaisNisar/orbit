@@ -33,6 +33,18 @@ public sealed class IngestionCoordinator(IServiceScopeFactory scopes, TimeProvid
         {
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<OrbitDb>();
+
+            // During a deploy two instances can overlap; a session-level advisory lock makes
+            // sure only one of them ingests. The connection stays open for the whole run.
+            await db.Database.OpenConnectionAsync(ct);
+            var lockKey = job == NewsJob ? 7_241_001L : 7_241_002L;
+            var locked = await db.Database.SqlQueryRaw<bool>("SELECT pg_try_advisory_lock({0}) AS \"Value\"", lockKey).SingleAsync(ct);
+            if (!locked)
+            {
+                log.LogInformation("Job {Job} is running on another instance; skipping", job);
+                return false;
+            }
+
             var run = new IngestionRun { Job = job, StartedAt = clock.GetUtcNow() };
             db.IngestionRuns.Add(run);
             await db.SaveChangesAsync(ct);
@@ -66,6 +78,7 @@ public sealed class IngestionCoordinator(IServiceScopeFactory scopes, TimeProvid
             }
             run.FinishedAt = clock.GetUtcNow();
             await db.SaveChangesAsync(CancellationToken.None);
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_unlock({0})", [lockKey], CancellationToken.None);
             return true;
         }
         finally

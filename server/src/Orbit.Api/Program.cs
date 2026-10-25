@@ -92,6 +92,9 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<OrbitDb>();
     await db.Database.MigrateAsync();
+    // Runs left "running" by an instance that was stopped mid-job never finished.
+    await db.IngestionRuns.Where(r => r.Status == "running" && r.StartedAt < DateTimeOffset.UtcNow.AddMinutes(-30))
+        .ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, "interrupted").SetProperty(r => r.FinishedAt, DateTimeOffset.UtcNow));
 }
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
