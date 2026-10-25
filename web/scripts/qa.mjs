@@ -92,9 +92,9 @@ check("watch status persists", (await page.getByRole("radio", { name: /Watching/
 // 8b. Internet Culture: the fifth tab, a trend explainer with sources, and saving a trend.
 await page.goto(base + "/culture", { waitUntil: "networkidle" });
 check("culture tab in the bar", await page.locator("nav[aria-label='Sections']:visible").getByRole("link", { name: "Culture", exact: true }).isVisible());
-check("culture page has a lead trend", (await page.locator("section[aria-label='Biggest trend'] h2 a").count()) === 1);
+check("culture page lists trends", (await page.locator("main h2 a, main h3 a").count()) > 0);
 check("coverage limits are stated", (await page.locator("text=don’t offer open trend data").count()) > 0);
-await page.locator("section[aria-label='Biggest trend'] h2 a").click();
+await page.locator("a[href^='/culture/']").first().click();
 await page.waitForURL(/\/culture\/[a-z0-9]+$/);
 await page.locator("#sources-h").waitFor({ timeout: 30_000 });
 check("trend explains what it is", (await page.locator("text=What it is").count()) > 0);

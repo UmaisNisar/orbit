@@ -42,12 +42,15 @@ export default async function CulturePage() {
         ) : (
           <>
             <DataAsOf iso={res.data.status.cultureUpdatedAt} />
-            <section aria-label="Biggest trend" className="border-t border-rule pt-8 lg:pt-10">
-              <TrendLead trend={res.data.trends[0]} now={now} tz={tz} />
-            </section>
-            {res.data.trends.length > 1 && (
-              <section aria-label="More trends" className="mt-12 grid gap-x-7 gap-y-12 border-t border-rule pt-10 sm:grid-cols-2 lg:grid-cols-3">
-                {res.data.trends.slice(1).map((t) => <TrendTile key={t.id} trend={t} now={now} tz={tz} />)}
+            {/* Sensitive trends are never given the big lead treatment, even when they're all there is. */}
+            {!res.data.trends[0].sensitive && (
+              <section aria-label="Biggest trend" className="border-t border-rule pt-8 lg:pt-10">
+                <TrendLead trend={res.data.trends[0]} now={now} tz={tz} />
+              </section>
+            )}
+            {res.data.trends.length > (res.data.trends[0].sensitive ? 0 : 1) && (
+              <section aria-label="More trends" className={`grid gap-x-7 gap-y-12 border-t border-rule sm:grid-cols-2 lg:grid-cols-3 ${res.data.trends[0].sensitive ? "pt-8" : "mt-12 pt-10"}`}>
+                {res.data.trends.slice(res.data.trends[0].sensitive ? 0 : 1).map((t) => <TrendTile key={t.id} trend={t} now={now} tz={tz} />)}
               </section>
             )}
           </>
