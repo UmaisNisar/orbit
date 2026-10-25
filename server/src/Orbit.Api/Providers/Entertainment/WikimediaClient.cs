@@ -27,13 +27,23 @@ public sealed partial class WikimediaClient(HttpClient http, ILogger<WikimediaCl
 {
     public async Task<IReadOnlyList<SparqlRow>> SparqlAsync(string query, CancellationToken ct)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Post, "https://query.wikidata.org/sparql")
+        // The public query service returns the odd 502/429 under load; those are worth a retry.
+        HttpResponseMessage? res = null;
+        for (var attempt = 0; attempt < 4; attempt++)
         {
-            Content = new FormUrlEncodedContent([new("query", query)]),
-        };
-        req.Headers.Accept.ParseAdd("application/sparql-results+json");
-        using var res = await http.SendAsync(req, ct);
-        res.EnsureSuccessStatusCode();
+            using var req = new HttpRequestMessage(HttpMethod.Post, "https://query.wikidata.org/sparql")
+            {
+                Content = new FormUrlEncodedContent([new("query", query)]),
+            };
+            req.Headers.Accept.ParseAdd("application/sparql-results+json");
+            res?.Dispose();
+            res = await http.SendAsync(req, ct);
+            if ((int)res.StatusCode < 500 && res.StatusCode != System.Net.HttpStatusCode.TooManyRequests) break;
+            log.LogWarning("Wikidata SPARQL returned {Status}; retrying", (int)res.StatusCode);
+            await Task.Delay(TimeSpan.FromSeconds(5 * (attempt + 1)), ct);
+        }
+        using var _ = res;
+        res!.EnsureSuccessStatusCode();
         using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
         var rows = new List<SparqlRow>();
         foreach (var b in doc.RootElement.GetProperty("results").GetProperty("bindings").EnumerateArray())

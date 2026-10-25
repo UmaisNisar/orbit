@@ -8,8 +8,11 @@ namespace Orbit.Api.Providers.Ai;
 public sealed class GeminiOptions
 {
     public string? ApiKey { get; set; }
-    public string Model { get; set; } = "gemini-2.5-flash";
-    public string FallbackModel { get; set; } = "gemini-2.5-flash-lite";
+    /// <summary>Tried in order. Each model has its own free-tier quota, so a chain keeps synthesis going.</summary>
+    public string[] Models { get; set; } = ["gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
+
+    /// <summary>Minimum spacing between calls, to stay under free-tier per-minute limits.</summary>
+    public int MinIntervalMs { get; set; } = 6500;
 
     /// <summary>Calls per UTC day before ORBIT stops asking (free-tier protection).</summary>
     public int DailyCallBudget { get; set; } = 220;
@@ -28,6 +31,9 @@ public sealed class GeminiClient(HttpClient http, Microsoft.Extensions.Options.I
     private static int _calls;
     private static DateOnly _day;
     private static readonly Lock Gate = new();
+    private static readonly HashSet<string> ExhaustedToday = [];
+    private static readonly SemaphoreSlim Pace = new(1, 1);
+    private static DateTimeOffset _lastCall;
 
     public bool Configured => !string.IsNullOrWhiteSpace(_o.ApiKey);
 
@@ -36,21 +42,29 @@ public sealed class GeminiClient(HttpClient http, Microsoft.Extensions.Options.I
         if (!Configured) throw new GeminiUnavailableException("Gemini API key not configured");
         ReserveCall();
 
-        var models = new[] { _o.Model, _o.FallbackModel }.Distinct();
         Exception? last = null;
-        foreach (var model in models)
+        foreach (var model in _o.Models.Distinct())
         {
+            lock (Gate) if (ExhaustedToday.Contains(model)) continue;
             for (var attempt = 0; attempt < 2; attempt++)
             {
                 try
                 {
-                    return (await CallAsync(model, system, prompt, schema, ct), model);
+                    return (await PacedCallAsync(model, system, prompt, schema, ct), model);
+                }
+                catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests && ex.Message.Contains("PerDay", StringComparison.Ordinal))
+                {
+                    // A daily quota won't recover with a retry; move to the next model.
+                    last = ex;
+                    lock (Gate) ExhaustedToday.Add(model);
+                    log.LogWarning("Gemini {Model} daily quota exhausted; using the next model", model);
+                    break;
                 }
                 catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable or HttpStatusCode.InternalServerError)
                 {
                     last = ex;
                     log.LogWarning("Gemini {Model} returned {Status}; attempt {Attempt}", model, ex.StatusCode, attempt + 1);
-                    await Task.Delay(TimeSpan.FromSeconds(4 * (attempt + 1)), ct);
+                    await Task.Delay(TimeSpan.FromSeconds(10 * (attempt + 1)), ct);
                 }
                 catch (JsonException ex)
                 {
@@ -62,12 +76,28 @@ public sealed class GeminiClient(HttpClient http, Microsoft.Extensions.Options.I
         throw new GeminiUnavailableException(last?.Message ?? "Gemini failed");
     }
 
+    private async Task<JsonNode> PacedCallAsync(string model, string system, string prompt, JsonObject schema, CancellationToken ct)
+    {
+        await Pace.WaitAsync(ct);
+        try
+        {
+            var wait = _lastCall.AddMilliseconds(_o.MinIntervalMs) - DateTimeOffset.UtcNow;
+            if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
+            _lastCall = DateTimeOffset.UtcNow;
+        }
+        finally
+        {
+            Pace.Release();
+        }
+        return await CallAsync(model, system, prompt, schema, ct);
+    }
+
     private void ReserveCall()
     {
         lock (Gate)
         {
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            if (_day != today) { _day = today; _calls = 0; }
+            if (_day != today) { _day = today; _calls = 0; ExhaustedToday.Clear(); }
             if (_calls >= _o.DailyCallBudget) throw new GeminiUnavailableException("Daily Gemini budget reached");
             _calls++;
         }
@@ -100,7 +130,7 @@ public sealed class GeminiClient(HttpClient http, Microsoft.Extensions.Options.I
         using var res = await http.SendAsync(req, ct);
         var text = await res.Content.ReadAsStringAsync(ct);
         if (!res.IsSuccessStatusCode)
-            throw new HttpRequestException($"Gemini {(int)res.StatusCode}: {Truncate(text)}", null, res.StatusCode);
+            throw new HttpRequestException($"Gemini {(int)res.StatusCode}: {Truncate(text, 1200)}", null, res.StatusCode);
 
         var root = JsonNode.Parse(text);
         var output = root?["candidates"]?[0]?["content"]?["parts"]?.AsArray()
@@ -110,5 +140,5 @@ public sealed class GeminiClient(HttpClient http, Microsoft.Extensions.Options.I
         return JsonNode.Parse(output) ?? throw new JsonException("Empty JSON");
     }
 
-    private static string Truncate(string s) => s.Length > 300 ? s[..300] : s;
+    private static string Truncate(string s, int n) => s.Length > n ? s[..n] : s;
 }

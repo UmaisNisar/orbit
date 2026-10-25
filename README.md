@@ -59,7 +59,7 @@ Tests: `cd server && dotnet test tests/Orbit.Tests` (clustering, scoring floors,
 | `ConnectionStrings__Postgres` | yes | Postgres connection (URI or key=value). |
 | `AllowedOrigins` | yes | Comma-separated web origins for CORS. |
 | `Gemini__ApiKey` | no | Enables AI-assisted synthesis and spoiler-free premises. Without it, stories show the most credible outlet's own excerpt and single-outlet stories can't clear the evidence floor. |
-| `Gemini__Model` / `Gemini__FallbackModel` / `Gemini__DailyCallBudget` | no | Defaults: `gemini-2.5-flash`, `gemini-2.5-flash-lite`, 220 calls/day. |
+| `Gemini__Models__0..n` / `Gemini__DailyCallBudget` / `Gemini__MinIntervalMs` | no | Model chain (default `gemini-2.5-flash` → `gemini-flash-lite-latest` → `gemini-3.5-flash-lite` → `gemini-2.5-flash-lite`; a model whose daily free quota runs out is skipped until the next UTC day), 300 calls/day, 6.5 s between calls. |
 | `Tmdb__ApiKey` | no | TMDB v3 key or v4 read token. Adds high-resolution posters/backdrops, TMDB audience ratings and JustWatch availability for CA, US, GB, AU, IN. **Not configured in the current deployment.** |
 | `Admin__RefreshKey` | yes for scheduled refresh | Shared secret for `POST /api/admin/refresh` (header `X-Orbit-Key`). |
 | `Scheduling__NewsIntervalMinutes` / `Scheduling__EntertainmentIntervalHours` | no | Defaults 30 / 8. |

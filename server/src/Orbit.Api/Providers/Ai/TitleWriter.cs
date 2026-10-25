@@ -92,8 +92,9 @@ public sealed partial class TitleWriter(GeminiClient gemini, ILogger<TitleWriter
         var sentences = SentenceRx().Split(lead.Replace('\n', ' ')).Select(s => s.Trim()).Where(s => s.Length > 20).ToList();
         var premise = sentences.FirstOrDefault(s => PremiseRx().IsMatch(s));
         if (premise is not null) return Text.Truncate(premise, 300);
-        return description is null ? sentences.FirstOrDefault() is { } first ? Text.Truncate(first, 300) : null
-                                   : char.ToUpperInvariant(description[0]) + description[1..] + ".";
+        // The first sentence ("X is a 2026 film directed by…") still says more than the short description.
+        if (sentences.FirstOrDefault() is { } first) return Text.Truncate(first, 300);
+        return description is null ? null : char.ToUpperInvariant(description[0]) + description[1..] + ".";
     }
 
     [GeneratedRegex(@"(?<=[.!?])\s+(?=[A-Z])")]

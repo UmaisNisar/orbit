@@ -32,17 +32,19 @@ public sealed class EntertainmentPipeline(
     private const string Metacritic = "Q150248";
     private readonly EditorialOptions _o = editorial.Value;
 
-    public async Task<(int Movies, int Tv)> RunAsync(CancellationToken ct)
+    public sealed record Report(int Movies, int Tv, string? MovieError, string? TvError);
+
+    /// <summary>Films and series are independent: one provider failing doesn't stop the other.</summary>
+    public async Task<Report> RunAsync(CancellationToken ct)
     {
-        var movies = 0; var tv = 0;
+        int movies = 0, tv = 0;
+        string? movieError = null, tvError = null;
         try { movies = await MoviesAsync(ct); }
-        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "Movie cycle failed"); throw; }
-        finally
-        {
-            try { tv = await TvAsync(ct); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "TV cycle failed"); }
-        }
-        return (movies, tv);
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "Movie cycle failed"); movieError = ex.Message; db.ChangeTracker.Clear(); }
+        try { tv = await TvAsync(ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogError(ex, "TV cycle failed"); tvError = ex.Message; }
+        if (movieError is not null && tvError is not null) throw new InvalidOperationException($"Film: {movieError}; TV: {tvError}");
+        return new Report(movies, tv, movieError, tvError);
     }
 
     // ── Movies ──────────────────────────────────────────────────────────────

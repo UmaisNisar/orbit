@@ -61,10 +61,11 @@ public sealed class IngestionCoordinator(IServiceScopeFactory scopes, TimeProvid
                 }
                 else
                 {
-                    var (movies, tv) = await scope.ServiceProvider.GetRequiredService<EntertainmentPipeline>().RunAsync(ct);
-                    run.Items = movies + tv;
-                    run.Status = "ok";
-                    run.Detail = $"{movies} films and {tv} series qualify";
+                    var r = await scope.ServiceProvider.GetRequiredService<EntertainmentPipeline>().RunAsync(ct);
+                    run.Items = r.Movies + r.Tv;
+                    run.Status = r.MovieError is null && r.TvError is null ? "ok" : "partial";
+                    run.Detail = (r.MovieError is null ? $"{r.Movies} films" : $"films failed ({Trim(r.MovieError)})") + " and " +
+                                 (r.TvError is null ? $"{r.Tv} series qualify" : $"series failed ({Trim(r.TvError)})");
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -86,6 +87,8 @@ public sealed class IngestionCoordinator(IServiceScopeFactory scopes, TimeProvid
             gate.Release();
         }
     }
+
+    private static string Trim(string s) => s.Length > 120 ? s[..120] : s;
 
     public async Task<DateTimeOffset?> LastSuccessAsync(string job, CancellationToken ct)
     {
