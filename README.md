@@ -1,100 +1,120 @@
 # ORBIT
 
-**Know what's happening. Understand why it matters. Watch only what's worth watching.**
+A daily brief for people who want to know what is happening without scrolling for it: the most consequential world and technology stories, a few films and series worth watching, and the internet-culture moments worth understanding.
 
-ORBIT is a personal world-awareness app: a calm daily brief of the world's and technology's most consequential stories, the few films and series genuinely worth your time, and the internet-culture moments worth understanding. It's a PWA with distinct desktop and phone compositions.
+**Live:** https://orbit-brief.vercel.app
 
-- **Web** (`web/`): Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4. Deployed on Vercel.
-- **API** (`server/`): ASP.NET Core (.NET 10) minimal API, EF Core + PostgreSQL, background ingestion. Deployed on Render (Docker).
-- **Database**: PostgreSQL on Neon.
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
+![React](https://img.shields.io/badge/React-19-20232A?logo=react)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-EF%20Core-4169E1?logo=postgresql&logoColor=white)
 
-## How it works
+![ORBIT on desktop](docs/screenshots/home.png)
 
+## What it does
+
+- **Today:** a finite brief with a quick and a deep version.
+- **World and Tech:** reports of the same event from different outlets are grouped into one story, with a cited summary and links to every source.
+- **Film and TV:** a short list with reasons, each built from a measured number such as reader interest or episode ratings.
+- **Culture:** what a trend is, where it came from and why it is spreading now, with uncertainty stated.
+- Saved items, search, topic preferences, light and dark themes, and an installable PWA with an offline fallback.
+- A "How ORBIT decides" page that shows the actual thresholds and weights in use.
+
+## How it is built
+
+```mermaid
+flowchart LR
+  F[Publisher RSS<br/>44 feeds, 35 outlets] --> J
+  W[Wikidata, Wikipedia<br/>TVmaze] --> J
+  T[Know Your Meme, Bluesky<br/>Mastodon, Google Trends] --> J
+  J[Ingestion jobs<br/>cluster, score, dedupe] <--> G[Gemini<br/>synthesis + validator]
+  J --> D[(PostgreSQL)]
+  D --> A[ASP.NET Core API]
+  A --> N[Next.js<br/>server rendered, cached]
+  C[GitHub Actions<br/>every 2 h] -->|wake and refresh| A
 ```
-publisher RSS feeds ─┐                       ┌─ /api/briefing, /api/stories ─┐
-Wikidata / Wikipedia ─┼─► ingestion jobs ─► Postgres ─► ranking + read models ─┼─► Next.js (server-rendered,
-TVmaze, (TMDB)       ─┘   (cluster, score,             (personalised per       │    persistent fetch cache)
-Gemini (synthesis)        synthesise, dedupe)           request)               └─ /api/titles, /api/search
-```
 
-**News** (`NewsPipeline`): fetch ~45 feeds from 35 publishers → normalise and dedupe URLs → cluster reports of the same event (TF-IDF cosine, gated by shared names) → score each story on impact, corroboration, reach, urgency, freshness, credibility and novelty → AI synthesis for the top stories → merge duplicates the clusterer missed → find lead images → prune.
+The API is an ASP.NET Core minimal API on .NET 10 with EF Core and background ingestion. The web app is Next.js 16 with the App Router. Ranking and clustering rules live in `Orbit.Core`, which has no web or database code in it.
 
-**AI synthesis** (`StorySynthesizer`): Gemini sees only headlines and publisher excerpts and must cite report numbers for every fact. A validator then drops any fact without a citation and any sentence containing a number that isn't in the cited reporting; ungrounded headlines fall back to the most credible outlet's own headline. Claims and analysis are labelled as such in the UI.
+### Decisions worth reading
 
-**Internet Culture** (`CulturePipeline`): candidates come only from documentation and reporting — Know Your Meme's confirmed-entry and explainer RSS feeds plus 11 outlets that cover online culture (Daily Dot, The Verge creators/web, Wired culture, Rolling Stone, Vox, Mashable, Polygon, Kotaku, Dexerto, User Mag, Link in Bio, Embedded). Anniversary/retrospective posts are dropped at ingest. Reports are clustered into trends; `TrendWriter` (Gemini) explains each one (what it is, origin with certainty documented/attributed/unclear, meaning, usage, why now), classifies it (is it internet culture at all? meme / viral moment / slang / creator trend / online controversy) and screens it (excluded: harassment, doxxing, intimate imagery, dangerous challenges, anything exposing a private person or a child; sensitive: shown with neutral context, never as the lead, never in the brief). Evidence of spread comes from `ITrendSignalSource` adapters matched strictly by keyword (`TrendMatcher`): Bluesky's public trending topics, Mastodon trending hashtags (7-day usage, so growth is measured), Google's trending-searches RSS (US/CA/GB), and Reddit r/OutOfTheLoop when credentials are configured. `CultureScorer` applies the evidence floor and assigns a status (emerging / spreading / widespread / fading / resurfacing) only when measurements support it. TikTok, Instagram, X and YouTube offer no open trend data; the UI says so.
+**AI summaries have to prove their claims.** The model sees only numbered headlines and excerpts, and must cite a report number for each fact. A validator then removes any fact with no citation and any fact containing a number that is not in the reports it cites. If the generated headline fails the check, the most credible outlet's own headline is used. See [StorySynthesizer.cs](server/src/Orbit.Api/Providers/Ai/StorySynthesizer.cs). [GeminiClient.cs](server/src/Orbit.Api/Providers/Ai/GeminiClient.cs) handles call pacing, a daily budget and falling back between models when a quota runs out.
 
-**Film & TV** (`EntertainmentPipeline`): candidates from Wikidata (films first released in the window, with articles in 12+ Wikipedia languages) and TVmaze (series with episodes airing ±3 weeks). Signals: Wikipedia page views (30-day, 7-day, trend), Wikipedia infobox box office, Rotten Tomatoes / Metacritic scores recorded on Wikidata, TVmaze current-season episode ratings, and (optionally) TMDB audience ratings and JustWatch availability. `TitleScorer` keeps popularity, quality and timing as separate labels; each reason shown is built from a measured number.
+**Story grouping without an embedding service.** Reports are compared with TF-IDF cosine similarity, with titles counted twice. Similar wording is not enough on its own: two reports must also share a proper name, or clear a much higher bar. Clustering is incremental, so a story keeps its id, link and saved state as new reports arrive. See [StoryClusterer.cs](server/src/Orbit.Core/News/StoryClusterer.cs).
 
-All thresholds and weights live in `EditorialOptions` (`server/src/Orbit.Core/Editorial/EditorialOptions.cs`) and can be overridden with configuration (`Editorial__News__MinSources=3`, etc.). `/api/methodology` publishes them and the in-app "How ORBIT decides" page renders them.
+**The editorial policy is code, and it is published.** Every threshold is in [EditorialOptions.cs](server/src/Orbit.Core/Editorial/EditorialOptions.cs). The API serves the same values at `/api/methodology`, and the app renders them. A story needs two independent outlets, or one highly credible outlet and high impact. Personal topics can reorder the brief, but they cannot remove the top three stories in a category.
 
-## Running locally
+**Built to run on free hosting that sleeps.** Next.js keeps a persistent cache and serves the last good data while it refreshes ([api.ts](web/src/lib/api.ts)), so a sleeping API does not mean an empty page. A scheduled workflow wakes the API, and a Postgres advisory lock stops two instances ingesting at once ([IngestionCoordinator.cs](server/src/Orbit.Api/Jobs/IngestionCoordinator.cs)).
 
-Prerequisites: .NET 10 SDK, Node 24, a PostgreSQL database (a Neon branch works well).
+## Run it locally
+
+Needs the .NET 10 SDK, Node 24 and a PostgreSQL database.
 
 ```bash
-# API (port 5080)
+# API on http://localhost:5071. Migrations apply on start.
 cd server/src/Orbit.Api
-dotnet user-secrets set "ConnectionStrings:Postgres" "postgresql://…"
-dotnet user-secrets set "Gemini:ApiKey" "…"          # optional
-dotnet user-secrets set "Admin:RefreshKey" "…"       # optional, enables POST /api/admin/refresh
-ASPNETCORE_URLS=http://localhost:5080 dotnet run
+dotnet user-secrets set "ConnectionStrings:Postgres" "<your connection string>"
+dotnet run --launch-profile http
 ```
 
-Migrations apply on start. The first news cycle runs ~8 s after start and takes a few minutes (synthesis is the slow part); Film & TV runs after it.
-
 ```bash
-# Web (port 3000)
+# Web on http://localhost:3000
 cd web
-printf 'ORBIT_API_URL=http://localhost:5080\nORBIT_REFRESH_KEY=…\n' > .env.local
+echo "ORBIT_API_URL=http://localhost:5071" > .env.local
 npm install
 npm run dev
 ```
 
-Tests: `cd server && dotnet test tests/Orbit.Tests` (clustering, scoring floors, film/TV rules, synthesis grounding, feed parsing). Visual QA: `node web/scripts/shots.mjs http://localhost:3000 .shots / /world` (phone and desktop, light and dark; set `SCROLLS=0,800` for viewport captures). Interaction QA: `node web/scripts/qa.mjs http://localhost:3100` against `next start` (brief, depth toggle, save + persistence, scroll restoration on back, theme, preferences, search, watch status, manifest, service worker and offline fallback). Use Playwright's default headless Chromium only.
+The first news run starts shortly after the API does and takes a few minutes. Film and TV follow.
 
-## Configuration
-
-### API (Render environment)
-
-| Variable | Required | Purpose |
+| Variable | Where | Purpose |
 |---|---|---|
-| `ConnectionStrings__Postgres` | yes | Postgres connection (URI or key=value). |
-| `AllowedOrigins` | yes | Comma-separated web origins for CORS. |
-| `Gemini__ApiKey` | no | Enables AI-assisted synthesis and spoiler-free premises. Without it, stories show the most credible outlet's own excerpt and single-outlet stories can't clear the evidence floor. |
-| `Gemini__Models__0..n` / `Gemini__DailyCallBudget` / `Gemini__MinIntervalMs` | no | Model chain (default `gemini-2.5-flash` → `gemini-flash-lite-latest` → `gemini-3.5-flash-lite` → `gemini-2.5-flash-lite`; a model whose daily free quota runs out is skipped until the next UTC day), 300 calls/day, 6.5 s between calls. |
-| `Tmdb__ApiKey` | no | TMDB v3 key or v4 read token. Adds high-resolution posters/backdrops, TMDB audience ratings and JustWatch availability for CA, US, GB, AU, IN. **Not configured in the current deployment.** |
-| `Reddit__ClientId` / `Reddit__ClientSecret` | no | A Reddit app (reddit.com/prefs/apps) for the r/OutOfTheLoop signal via the official Data API. **Not configured**; the adapter stays off without it. |
-| `Admin__RefreshKey` | yes for scheduled refresh | Shared secret for `POST /api/admin/refresh` (header `X-Orbit-Key`). |
-| `Scheduling__NewsIntervalMinutes` / `Scheduling__EntertainmentIntervalHours` / `Scheduling__CultureIntervalMinutes` | no | Defaults 30 / 8 h / 60. |
+| `ConnectionStrings__Postgres` | API | Required. Database connection. |
+| `AllowedOrigins` | API | Web origins allowed by CORS. |
+| `Gemini__ApiKey` | API | Optional. Without it, stories show the most credible outlet's own excerpt. |
+| `Admin__RefreshKey` | API | Optional. Enables the protected refresh endpoint. |
+| `Tmdb__ApiKey` | API | Optional. Better artwork, audience ratings and availability. |
+| `Reddit__ClientId`, `Reddit__ClientSecret` | API | Optional. One extra trend signal. |
+| `Scheduling__*`, `Editorial__*` | API | Optional. Override intervals and thresholds. |
+| `ORBIT_API_URL` | Web | Required. API address, used only on the server. |
+| `ORBIT_REFRESH_KEY` | Web | Optional. Same value as `Admin__RefreshKey`. |
 
-### Web (Vercel environment)
+## Tests
 
-| Variable | Purpose |
+```bash
+cd server && dotnet test tests/Orbit.Tests
+cd web && npm run lint
+```
+
+The .NET tests cover clustering, evidence floors, film and TV rules, summary grounding and feed parsing. `web/scripts/shots.mjs` and `web/scripts/qa.mjs` drive the site with Playwright for screenshots and interaction checks. The web app has no unit tests. CI runs the .NET tests, the linter and a type check.
+
+## Project layout
+
+| Path | Contents |
 |---|---|
-| `ORBIT_API_URL` | Base URL of the API (server-side only; never sent to browsers). |
-| `ORBIT_REFRESH_KEY` | Same secret as `Admin__RefreshKey`, used by the manual Refresh button's route handler. |
+| `server/src/Orbit.Core` | Clustering, scoring, editorial rules, text handling |
+| `server/src/Orbit.Api` | Endpoints, data access, source providers, scheduled jobs |
+| `server/tests/Orbit.Tests` | xUnit tests |
+| `web/src` | Next.js pages and components |
+| `.github/workflows` | CI and the scheduled refresh |
 
-### GitHub Actions secrets
-
-`ORBIT_API_URL` and `ORBIT_REFRESH_KEY`, used by `.github/workflows/refresh.yml`, which wakes the API every two hours (the free Render plan sleeps after 15 idle minutes) and triggers whatever is stale.
-
-## Data sources, licences and limits
+## Data sources and attribution
 
 | Source | Used for | Notes |
 |---|---|---|
-| Publisher RSS feeds (BBC, Guardian, NYT, NPR, CBC, Globe and Mail, DW, France 24, Al Jazeera, Ars Technica, MIT Technology Review, IEEE Spectrum, The Verge, Wired… full list in `SourceCatalog.cs`) | Headlines, excerpts, links, images | Only headlines, short excerpts and links are stored; every story links to the original. AP and Reuters have no public feeds and aren't included. |
-| Google Gemini | Neutral synthesis, topic tags, impact/urgency assessment, film/TV premises | Grounding-checked; free tier limits apply (budgeted per day). |
-| Wikidata (CC0) | Film candidates, release dates, recorded RT/Metacritic scores, TVmaze↔Wikipedia mapping | Review scores lag for brand-new releases until Wikidata editors record them. |
-| Wikipedia (CC BY-SA) + Wikimedia page views | Box office (infobox), premise source text, poster images, attention signal | Film posters on Wikipedia are non-free and low-resolution; used for identification and credited. Configure TMDB for proper artwork. Page views measure interest, not viewership. |
-| Know Your Meme + internet-culture outlets (RSS) | Trend candidates, explanations, images, source links | Titles, short excerpts and links only. |
-| Bluesky public API, Mastodon public API, Google Trends RSS | Evidence that a trend is spreading | Public, unauthenticated, documented endpoints; matched conservatively. No TikTok/Instagram/X/YouTube data. |
-| TVmaze (CC BY-SA) | TV schedules, artwork, episode ratings, popularity weight | Credited in the UI; hotlinking is permitted by TVmaze. |
-| TMDB / JustWatch (optional) | Artwork, audience ratings, streaming availability | Requires a key; without one ORBIT says availability is unverified and links to JustWatch rather than guessing. |
+| Publisher RSS feeds | Headlines, excerpts, links, images | Only headlines and short excerpts are stored. Every story links to the original. The full list is in `SourceCatalog.cs`. |
+| Wikidata (CC0) | Film candidates, release dates, recorded review scores | Scores for new releases can lag. |
+| Wikipedia (CC BY-SA) and Wikimedia page views | Box office, premises, posters, reader interest | Film posters are non-free, low-resolution images, used for identification and credited. |
+| TVmaze (CC BY-SA) | TV schedules, artwork, ratings | Credited in the app. |
+| Know Your Meme and culture outlets (RSS) | Trend candidates and explanations | Titles, excerpts and links only. |
+| Bluesky, Mastodon, Google Trends RSS | Evidence that a trend is spreading | Public endpoints, matched conservatively. |
+| Google Gemini | Summaries, topic tags, impact assessment | Output is checked before it is stored. |
 
-No source provides verified streaming viewership numbers, so ORBIT never shows any.
+## Status and limitations
 
-## Deployment
-
-- **API**: Render web service (Docker, root `server/`, health check `/health`). Pushes to `main` that touch `server/` redeploy. Render environment changes need a manual deploy to apply.
-- **Web**: `cd web && vercel deploy --prod`.
-- **Database**: Neon project `orbit`; `main` branch for production, `dev` for local work.
+- Live, on free hosting. When the API has been asleep, content can be several hours old, and the page says when it was last refreshed.
+- TikTok, Instagram, X and YouTube offer no open trend data, so they are not covered. The app says so.
+- No source publishes verified streaming viewership, so none is shown.
+- TMDB and Reddit are supported in code but not switched on in the live site.
+- The number check catches invented figures. It cannot catch every way a summary could misread its sources, which is why the links are always there.
